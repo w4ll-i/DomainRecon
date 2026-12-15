@@ -338,7 +338,7 @@ def test_repli_interface_seulement_pour_un_404_du_routeur(client, monkeypatch):
         appels.append(request.url.path)
         return None if request.url.path.startswith("/api") else PlainTextResponse("interface")
 
-    monkeypatch.setattr(app.state, "spa_fallback", repli, raising=False)
+    monkeypatch.setitem(app.state._state, "spa_fallback", repli)
 
     # Route inconnue hors /api : la réponse du repli.
     response = client.get("/page-inconnue")

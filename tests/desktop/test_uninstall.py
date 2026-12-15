@@ -513,7 +513,7 @@ def test_lanceur_ferme_fenetre_et_serveur(monkeypatch):
     monkeypatch.setitem(sys.modules, "webview", SimpleNamespace(windows=[fenetre]))
     monkeypatch.setattr(launcher, "_box_thread", None)
     serveur = SimpleNamespace(should_exit=False)
-    monkeypatch.setattr(app.state, "exit_app", None, raising=False)
+    monkeypatch.setitem(app.state._state, "exit_app", None)
     launcher.register_exit(serveur)
     app.state.exit_app()
     assert detruites == ["fenêtre"] and serveur.should_exit is True

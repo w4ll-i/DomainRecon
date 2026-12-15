@@ -398,7 +398,7 @@ def test_requetes_de_l_api_comptees_comme_activite(client, monkeypatch):
     avant = time.monotonic()
     assert client.get("/api/history").status_code == 200
     assert avant <= app.state.last_api_activity <= time.monotonic()
-    monkeypatch.setattr(app.state, "last_api_activity", None)
+    monkeypatch.setitem(app.state._state, "last_api_activity", None)
     monkeypatch.setattr(config, "API_TOKEN", "s3cret-jeton")
     assert client.get("/api/history").status_code == 401
     assert app.state.last_api_activity is None

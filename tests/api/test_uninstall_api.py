@@ -78,7 +78,7 @@ def bac_a_sable(tmp_path, monkeypatch):
 
     monkeypatch.setattr(uninstall, "context_factory", fabrique)
     fermetures: list[str] = []
-    monkeypatch.setattr(app.state, "exit_app", lambda: fermetures.append("fermée"), raising=False)
+    monkeypatch.setitem(app.state._state, "exit_app", lambda: fermetures.append("fermée"))
     yield {"data": data, "systeme": systeme, "lances": lances, "fermetures": fermetures, "fabrique": fabrique}
     for name in ("uninstalled", "uninstall_done"):
         if hasattr(app.state, name):
@@ -166,7 +166,7 @@ def test_desinstallation_puis_fermeture(bac_a_sable, monkeypatch):
 
 
 def test_fermeture_impossible_sans_lanceur(bac_a_sable, monkeypatch):
-    monkeypatch.delattr(app.state, "exit_app")
+    monkeypatch.delitem(app.state._state, "exit_app")
     with TestClient(app, client=LOCAL) as client:
         rapport = client.post("/api/system/uninstall", json={"confirm": "SUPPRIMER"}).json()
         assert rapport["can_exit"] is False

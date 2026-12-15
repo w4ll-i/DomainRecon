@@ -734,6 +734,7 @@ def make_fake_scanner(step_delay: float = 0.12, slow_delay: float = 1.0) -> Call
         *,
         selected: Iterable[str] | None = None,
         available_keys: Iterable[str] = (),
+        stealth_ceiling: str | None = None,
     ) -> dict:
         from domainrecon.scanner.registry import get_modules  # import tardif : l'environnement est posé avant
 

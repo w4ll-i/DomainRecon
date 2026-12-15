@@ -38,7 +38,7 @@ def test_metadonnees_du_projet():
     assert 'domainrecon = "domainrecon.__main__:main"' in _section("project.scripts")
     extras = _section("project.optional-dependencies")
     assert '"pyinstaller>=6.22,<7"' in extras
-    assert '"ruff>=0.16.0,<0.17"' in extras
+    assert '"ruff>=0.16.0,<0.18"' in extras
     package_data = _section("tool.setuptools.package-data")
     assert '"i18n/*.json"' in package_data
     assert '"web/**/*"' in package_data

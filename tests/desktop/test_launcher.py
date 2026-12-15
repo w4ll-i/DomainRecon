@@ -774,7 +774,7 @@ def test_sans_console_serveur_mort_au_demarrage_affiche_la_cause(
 
     monkeypatch.setattr(launcher, "wait_until_healthy", lambda url, timeout=20.0, alive=None: False)
     erreur = SchemaMigrationError("La colonne scans.x est obligatoire : migration manuelle requise.\nSuite")
-    monkeypatch.setattr(app.state, "startup_error", erreur, raising=False)
+    monkeypatch.setitem(app.state._state, "startup_error", erreur)
     assert launcher.run("window") == 1
     (texte,) = sans_console["boites"]
     assert (
@@ -791,7 +791,7 @@ def test_serveur_mort_sans_cause_connue_renvoie_aux_journaux(faux_serveur, sans_
     from domainrecon.api.app import app
 
     monkeypatch.setattr(launcher, "wait_until_healthy", lambda url, timeout=20.0, alive=None: False)
-    monkeypatch.setattr(app.state, "startup_error", None, raising=False)
+    monkeypatch.setitem(app.state._state, "startup_error", None)
     assert launcher.run("browser") == 1
     (texte,) = sans_console["boites"]
     assert texte == "Le serveur local n'a pas démarré (voir les journaux)."
@@ -1238,8 +1238,8 @@ def chien_reel(monkeypatch):
     monkeypatch.setattr(launcher, "IDLE_CHECK_INTERVAL", 0.05)
     monkeypatch.setattr(launcher, "IDLE_SHUTDOWN", 1.0)
     monkeypatch.setattr(launcher, "IDLE_FIRST_HEARTBEAT", 5.0)
-    monkeypatch.setattr(app.state, "last_heartbeat", time.monotonic())  # un onglet, fermé aussitôt
-    monkeypatch.setattr(app.state, "last_api_activity", None)
+    monkeypatch.setitem(app.state._state, "last_heartbeat", time.monotonic())  # un onglet, fermé aussitôt
+    monkeypatch.setitem(app.state._state, "last_api_activity", None)
     serveurs = []
 
     def demarrer(host, port):
@@ -1362,8 +1362,8 @@ def test_chien_de_garde_lit_l_etat_de_l_application(monkeypatch):
     from domainrecon.api.routes import jobs as jobs_routes
 
     monkeypatch.setattr(launcher, "IDLE_CHECK_INTERVAL", 60.0)  # aucune vérification pendant le test
-    monkeypatch.setattr(app.state, "last_heartbeat", 123.0)
-    monkeypatch.setattr(app.state, "last_api_activity", 456.0)
+    monkeypatch.setitem(app.state._state, "last_heartbeat", 123.0)
+    monkeypatch.setitem(app.state._state, "last_api_activity", 456.0)
     chien = launcher.start_idle_watchdog(FausseInstance("http://127.0.0.1:5123"))
     try:
         assert isinstance(chien, launcher.IdleWatchdog)
@@ -1380,7 +1380,7 @@ def test_chien_de_garde_lit_l_etat_de_l_application(monkeypatch):
 def test_chien_de_garde_indisponible_n_empeche_pas_le_lancement(monkeypatch, caplog):
     from domainrecon.api.app import app
 
-    monkeypatch.delattr(app.state, "job_manager")
+    monkeypatch.delitem(app.state._state, "job_manager")
     with caplog.at_level(logging.WARNING, logger=launcher.logger.name):
         assert launcher.start_idle_watchdog(FausseInstance("http://127.0.0.1:5123")) is None
     assert "Arrêt automatique du mode navigateur indisponible" in caplog.text

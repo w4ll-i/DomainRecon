@@ -104,6 +104,10 @@ def _cache_ttl_vide():
     cache.clear_cache()
 
 
+# app.state se simule par monkeypatch.setitem(app.state._state, …) : depuis pytest 9.2, setattr
+# n'y restaure plus l'ancienne valeur, il l'efface, et les tests suivants échouent.
+
+
 @pytest.fixture(autouse=True)
 def _sans_repli_doh(monkeypatch):
     """Repli DoH coupé : un délai DNS simulé partirait sinon interroger les vrais résolveurs publics.
