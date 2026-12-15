@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import sys
 import tempfile
 from pathlib import Path
 from typing import Any
@@ -27,6 +28,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from ...i18n import msg
 from ..errors import ApiError
 from ..schemas import LangQuery
 from ..security import require_json_body, require_local_client
@@ -117,14 +119,8 @@ def _short_error(exc: BaseException) -> str:
 
 
 def _detect_current_exe() -> Path:
-    """Chemin de l'executable actif (livrable gele), sinon racine du paquet."""
-    import sys
-
-    if getattr(sys, "frozen", False):
-        return Path(sys.executable).resolve()
-    from ... import __file__ as pkg_file
-
-    return Path(pkg_file).resolve().parent.parent
+    """Chemin de l'executable actif (livrable gele seulement, voir applier.is_packaged)."""
+    return Path(sys.executable).resolve()
 
 
 # =============================================================================
@@ -225,6 +221,7 @@ async def check(
         200: {"description": "Mise a jour planifiee"},
         400: {"description": "Confirmation absente ou aucune mise a jour disponible"},
         403: {"description": "Requete non locale (api.local_only)"},
+        409: {"description": "Application lancee depuis les sources : aucun executable a remplacer"},
         415: {"description": "Corps non JSON"},
         502: {"description": "Manifeste indisponible"},
     },
@@ -247,6 +244,10 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
     except Exception as exc:
         logger.error("Modules de mise a jour indisponibles : %s", exc)
         raise ApiError(500, "update.modules_unavailable") from exc
+
+    # Avant tout telechargement : depuis les sources, rien a remplacer.
+    if not applier.is_packaged():
+        raise ApiError(409, msg("api.update_not_packaged"))
 
     url = _manifest_url_for(body.channel)
     try:

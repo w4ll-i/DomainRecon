@@ -73,7 +73,7 @@ async def precheck_plan(body: ScanJobRequest) -> ScanPlan:
     """
     # Lecture de la base hors de la boucle d'événements.
     secrets = await run_in_threadpool(load_secrets)
-    return plan_scan(body.profile, body.selected, body.authorized_target, secrets)
+    return plan_scan(body.profile, body.selected, body.authorized_target, secrets, body.stealth)
 
 
 def _job_or_404(jobs: JobManager, job_id: str) -> ScanJob:

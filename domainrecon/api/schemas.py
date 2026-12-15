@@ -157,6 +157,13 @@ class ScanJobRequest(ScanRequest):
             "module actif ou sensible est choisi ; sans elle, la requête est refusée."
         ),
     )
+    stealth: Literal["F0", "F1", "F2", "F3", "F4", "F5"] | None = Field(
+        None,
+        description=(
+            "Plafond de furtivité du moteur v2, de F0 (passif) à F5 (intrusif). Absent : "
+            "DOMAINRECON_V2_STEALTH, sinon F2."
+        ),
+    )
 
 
 class ScanResponse(BaseModel):

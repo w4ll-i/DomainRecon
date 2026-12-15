@@ -65,6 +65,13 @@ Moteur post-frontière v2 : audit DAG déterministe à plafond de furtivité ré
   par severite, modal de remediation) ; nouveau composant `SurfaceGraph` (Cytoscape, graphe de
   surface avec noeuds colores par type) ; 20 nouvelles cles i18n sous le namespace `scanV2`.
 
+### Corrigé
+
+- Le plafond de furtivité choisi dans l'interface est transmis au moteur v2 (`stealth` de `POST /api/scans`) ;
+  il était ignoré et le scan tournait toujours au défaut.
+- `/api/update/apply` refuse de s'exécuter depuis les sources : il visait le dossier du projet.
+- Dépendances de l'interface : correctifs de sécurité (cross-spawn, react-router, undici, minimatch, vitest).
+
 ### Modifié
 
 - `DEFAULT_REGISTRY` du moteur v2 aligné sur les 40 module_ids exacts de la spec,

@@ -575,7 +575,7 @@ def test_openapi_decrit_le_profil_et_l_autorisation():
     composants = app.openapi()["components"]["schemas"]
 
     corps = composants["ScanJobRequest"]
-    assert set(corps["properties"]) == {"domain", "profile", "selected", "authorized_target"}
+    assert set(corps["properties"]) == {"domain", "profile", "selected", "authorized_target", "stealth"}
     assert corps["required"] == ["domain"]
     assert corps["properties"]["profile"]["default"] == "complet"
     assert corps["properties"]["profile"]["enum"] == list(registry.PROFILES)

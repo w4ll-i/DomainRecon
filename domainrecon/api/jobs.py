@@ -65,6 +65,8 @@ class ScanPlan:
     authorized_target: bool
     available_keys: frozenset[str]
     modules: tuple[str, ...]
+    # Plafond de furtivité du moteur v2 (« F0 » à « F5 ») ; None : celui de l'environnement.
+    stealth: str | None = None
 
 
 def _modules_needing_authorization(profile: str, selected: tuple[str, ...]) -> list[str]:
@@ -83,6 +85,7 @@ def plan_scan(
     selected: Iterable[str] | None = None,
     authorized_target: bool = False,
     available_keys: Iterable[str] = (),
+    stealth: str | None = None,
 ) -> ScanPlan:
     """Plan d'un scan : les modules que le profil, la sélection, l'autorisation et les clés API permettent de lancer.
 
@@ -107,7 +110,7 @@ def plan_scan(
     specs = registry.get_modules(profile, keys, authorized, chosen)
     if not specs:
         raise message_exception(ValueError, msg("api.no_modules"))
-    return ScanPlan(profile, chosen, authorized, keys, tuple(spec.name for spec in specs))
+    return ScanPlan(profile, chosen, authorized, keys, tuple(spec.name for spec in specs), stealth)
 
 
 @dataclass(eq=False)
@@ -332,6 +335,8 @@ class JobManager:
         runner = self.runner or perform_full_scan
         saver = self.saver or storage.save_scan
         plan = job.plan
+        # Transmis seulement s'il est choisi : sinon, le moteur v2 lit son défaut.
+        stealth = {"stealth_ceiling": plan.stealth} if plan.stealth is not None else {}
         try:
             result = await runner(
                 job.domain,
@@ -340,6 +345,7 @@ class JobManager:
                 authorized_target=plan.authorized_target,
                 selected=plan.selected,
                 available_keys=plan.available_keys,
+                **stealth,
             )
             # Profil et modules lancés sont enregistrés avec le scan (ceux du résultat priment, s'il en porte).
             result = {"profile": plan.profile, "modules_launched": list(plan.modules), **result}

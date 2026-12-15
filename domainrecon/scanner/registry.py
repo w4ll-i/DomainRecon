@@ -127,6 +127,8 @@ class ScanContext:
     - secrets : valeurs des clés API que le module a déclarées (ModuleSpec.keys)
       et que l'utilisateur a renseignées, par nom. Jamais dans un message, un
       journal ni un résultat ;
+    - stealth_ceiling : plafond de furtivité du moteur v2 (« F0 » à « F5 ») ;
+      None : celui de l'environnement (DOMAINRECON_V2_STEALTH), sinon F2 ;
     - logger : journal du scanner ;
     - homepage() : page d'accueil de la cible, récupérée une seule fois par scan
       et partagée par tous les modules (voir page.py).
@@ -142,6 +144,7 @@ class ScanContext:
     http: httpx.AsyncClient | None = None
     logger: logging.Logger = _scanner_logger
     secrets: Mapping[str, str] = field(default_factory=lambda: MappingProxyType({}), repr=False)
+    stealth_ceiling: str | None = None
     # État partagé du scan (page d'accueil) : copié par référence entre les contextes des modules.
     shared: SharedScanState = field(default_factory=SharedScanState, repr=False, compare=False)
 

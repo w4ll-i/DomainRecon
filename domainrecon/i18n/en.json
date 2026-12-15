@@ -59,6 +59,7 @@
   "api.uninstall_not_done": "DomainRecon has not been uninstalled: nothing to close.",
   "api.uninstall_running": "An uninstall is already in progress.",
   "api.uninstalled": "DomainRecon has been uninstalled: close the application.",
+  "api.update_not_packaged": "Update not available: DomainRecon is running from source, there is no executable to replace.",
   "api.validation_error": "Invalid request ({fields})",
   "api.vpn_api_failed": "am.i.mullvad.net could not be queried (no response or unexpected response)",
   "api.vpn_cli_failed": "the \"mullvad status\" command failed (Mullvad service stopped or output not recognised)",

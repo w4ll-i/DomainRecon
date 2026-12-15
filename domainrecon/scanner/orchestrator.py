@@ -496,6 +496,7 @@ async def perform_full_scan(
     *,
     selected: Iterable[str] | None = None,
     available_keys: Iterable[str] = (),
+    stealth_ceiling: str | None = None,
 ) -> dict:
     """Effectue le scan d'une cible : les modules du profil, exécutés par vagues.
 
@@ -505,6 +506,8 @@ async def perform_full_scan(
     aucun module actif ou sensible n'est lancé. `available_keys` : noms des clés
     API renseignées ; un module à clé n'est lancé qu'avec la sienne. La liste
     des modules est celle de registry.get_modules (mêmes arguments).
+    `stealth_ceiling` : plafond de furtivité du moteur v2 (« F0 » à « F5 ») ;
+    None : celui de l'environnement.
 
     Les Réglages sont lus au départ : le délai de chaque module est borné par
     celui du profil (« rapide » : quick_timeout, sinon scan_timeout), le module
@@ -573,7 +576,13 @@ async def perform_full_scan(
     # avant tout module si le proxy est inutilisable.
     http = _open_shared_client(options.proxy_url)
     context = ScanContext(
-        domain=domain, apex=apex, site=site, addresses=addresses, proxy=options.proxy_url, http=http
+        domain=domain,
+        apex=apex,
+        site=site,
+        addresses=addresses,
+        proxy=options.proxy_url,
+        http=http,
+        stealth_ceiling=stealth_ceiling,
     )
     ip_address = context.ip_address
     if not ip_address:

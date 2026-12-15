@@ -17,12 +17,20 @@ def _is_windows() -> bool:
     return sys.platform.startswith("win")
 
 
+def is_packaged() -> bool:
+    """Vrai dans un livrable (exécutable gelé). Depuis les sources, il n'y a pas d'exécutable à remplacer."""
+    return bool(getattr(sys, "frozen", False))
+
+
 def plan_apply(
     current_exe: str | os.PathLike[str],
     downloaded_exe: str | os.PathLike[str],
 ) -> dict[str, Any]:
     """Prépare le plan de swap sans toucher au disque."""
     current = Path(current_exe).resolve()
+    if current.is_dir():
+        # Renommer un dossier en .bak emporterait tout ce qu'il contient.
+        raise ValueError(f"not an executable: {current}")
     new = Path(downloaded_exe).resolve()
     backup = current.with_name(current.name + ".bak")
     strategy: SwapStrategy = "windows_batch" if _is_windows() else "atomic"
@@ -67,6 +75,8 @@ def apply_update(plan: dict[str, Any], launch_after: bool = True) -> dict[str, A
     """Applique le plan. Windows : script détaché. POSIX : rename en process."""
     strategy = plan.get("swap_strategy")
     try:
+        if Path(plan["current"]).is_dir():
+            return {"status": "error", "error": f"not an executable: {plan['current']}"}
         if strategy == "windows_batch":
             return _apply_windows(plan)
         if strategy == "atomic":

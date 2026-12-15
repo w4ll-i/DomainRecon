@@ -64,7 +64,7 @@ def register(subparsers) -> None:
     parser.add_argument(
         "--dest",
         metavar="PATH",
-        help="executable a remplacer (sinon sys.executable si gele, sinon dossier du paquet)",
+        help="executable a remplacer (sinon l'executable en cours, dans un livrable)",
     )
     parser.add_argument("-y", "--yes", action="store_true", help="ne demande pas de confirmation")
     parser.add_argument(
@@ -107,15 +107,13 @@ def _confirm(prompt: str) -> bool:
 
 
 def _detect_dest(explicit: str | None) -> Path:
-    """Chemin de l'executable actif, ou dossier d'installation du paquet."""
+    """Chemin de l'executable a remplacer ; CliError depuis les sources sans --dest."""
     if explicit:
         return Path(explicit).expanduser().resolve()
     if getattr(sys, "frozen", False):
         return Path(sys.executable).resolve()
-    # Hors livrable gele : le binaire n'existe pas, on remplace le dossier parent.
-    from .. import __file__ as pkg_file
-
-    return Path(pkg_file).resolve().parent.parent
+    # Hors livrable gele, il n'y a pas d'executable : ne jamais viser le dossier du projet.
+    raise CliError("Mise a jour impossible depuis les sources : utilisez git, ou precisez --dest.")
 
 
 def _plan_path() -> Path:
