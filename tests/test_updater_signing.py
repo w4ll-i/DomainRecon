@@ -113,3 +113,21 @@ def test_require_signature_off_by_default(monkeypatch):
     assert result is not None
     assert result.version == "2.1.0"
     assert manifest_mod._SIGNATURE_CHECK_PERFORMED is False
+
+
+def test_signature_presente_verifiee_des_qu_une_cle_est_connue(monkeypatch):
+    """Sans être exigée, une signature fausse fait rejeter le manifeste ; la bonne passe."""
+    monkeypatch.delenv("DOMAINRECON_UPDATE_REQUIRE_SIG", raising=False)
+    monkeypatch.delenv("DOMAINRECON_UPDATE_PUBKEY_PEM", raising=False)
+    _, pem, pub_raw = _fresh_keypair()
+    _, autre_pem, _ = _fresh_keypair()
+    monkeypatch.setattr(signing, "DEFAULT_PUBLIC_KEY_B64", base64.b64encode(pub_raw).decode())
+    for cle, accepte in ((pem, True), (autre_pem, False)):
+        data = _sample_manifest()
+        data["signature"] = signing.sign_manifest(data, cle)
+
+        async def _stub(url: str, timeout: float, raw: bytes = json.dumps(data).encode()) -> bytes:
+            return raw
+
+        lu = asyncio.run(manifest_mod.fetch_manifest(url="https://x", client=_stub))
+        assert (lu is not None) is accepte

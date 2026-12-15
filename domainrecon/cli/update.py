@@ -7,7 +7,7 @@
 #
 # Seul l'exécutable portable en un seul fichier se remplace lui-même : les autres
 # livrables (installeur, zip, .deb) sont des dossiers, avec leurs données ailleurs.
-# Un plan JSON est gardé dans le dossier temporaire pour le retour arrière.
+# Le retour arrière reprend la copie .bak laissée à côté de l'exécutable.
 #
 # Les modules de `updater/` sont importés à la volée, pour que `domainrecon --help`
 # reste rapide.
@@ -20,13 +20,11 @@ import asyncio
 import json
 import os
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
 from ._common import CliError, add_lang
 
-PLAN_FILE = "domainrecon_update_last_plan.json"
 RELEASES_URL = "https://github.com/w4ll-i/DomainRecon/releases"
 
 
@@ -99,10 +97,6 @@ def _detect_dest(explicit: str | None) -> Path:
     )
 
 
-def _plan_path() -> Path:
-    return Path(tempfile.gettempdir()) / PLAN_FILE
-
-
 def run(args: argparse.Namespace) -> int:
     return _run_rollback(args) if args.rollback else _run_check_or_apply(args)
 
@@ -110,20 +104,13 @@ def run(args: argparse.Namespace) -> int:
 def _run_rollback(args: argparse.Namespace) -> int:
     from ..updater import applier
 
-    path = _plan_path()
-    if not path.exists():
-        raise CliError("Aucune mise à jour à annuler.")
-    try:
-        plan = json.loads(path.read_text(encoding="utf-8"))
-        current = plan["current"]
-    except (OSError, ValueError, KeyError, TypeError) as exc:
-        raise CliError(f"Plan de retour arrière illisible : {path}") from exc
-
+    plan = applier.rollback_plan(_detect_dest(args.dest))
+    if plan is None:
+        raise CliError("Aucune version précédente à restaurer.")
     result = applier.rollback(plan)
     if result["status"] != "ok":
-        # Le plan reste en place : le retour arrière peut être retenté.
         raise CliError(f"Retour arrière échoué : {result['error']}")
-    path.unlink(missing_ok=True)
+    current = plan["current"]
     _emit(
         args,
         {"action": "rollback", "ok": True, "current": current},
@@ -191,11 +178,9 @@ def _apply(args: argparse.Namespace, current: str, manifest: Any) -> int:
     if download["status"] != "ok":
         raise CliError(f"Téléchargement refusé : {download['error']}")
 
-    plan_path = _plan_path()
     try:
         applier.check_executable(new)
         plan = applier.plan_apply(dest, new)
-        plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
         result = applier.apply_update(plan, launch_after=False)
         if result["status"] not in ("ok", "scheduled"):
             raise ValueError(result["error"])

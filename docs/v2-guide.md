@@ -377,7 +377,8 @@ Notes de version : https://github.com/w4ll-i/DomainRecon/releases/tag/v1.2.0
 ### 8.3 Verification et swap
 
 - La taille et l'empreinte SHA256 du binaire sont verifiees avant toute action ; un echec laisse la version en place intacte.
-- La signature Ed25519 du manifeste n'est verifiee que si `DOMAINRECON_UPDATE_REQUIRE_SIG=1` (voir [Configuration](configuration.md)). Sans elle, la confiance repose sur l'hebergement du manifeste.
+- Manifeste et binaire ne sont lus qu'en HTTPS, redirections comprises.
+- La signature Ed25519 du manifeste est verifiee si elle est presente et qu'une cle publique est configuree ; `DOMAINRECON_UPDATE_REQUIRE_SIG=1` l'exige (voir [Configuration](configuration.md)). Sans signature, la confiance repose sur l'hebergement du manifeste.
 - L'ancien executable est conserve a cote du nouveau, avec l'extension `.bak` ; il sert au retour arriere. Une seule version est gardee.
 - Sous Windows, un script detache fait l'echange puis relance l'application.
 

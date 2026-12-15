@@ -10,7 +10,7 @@ from typing import Any, Protocol
 
 import httpx
 
-from .manifest import UpdateManifest
+from .manifest import UpdateManifest, https_client
 
 ProgressCb = Callable[[int, int], None]
 
@@ -43,7 +43,7 @@ class _HttpxStream:
         self._resp: httpx.Response | None = None
 
     async def __aenter__(self) -> _HttpxStream:
-        self._client = httpx.AsyncClient(follow_redirects=True, timeout=None)
+        self._client = https_client(None)
         self._resp_cm = self._client.stream("GET", self._url)
         self._resp = await self._resp_cm.__aenter__()
         self._resp.raise_for_status()

@@ -96,30 +96,38 @@ class UpdateManifest:
 AsyncFetcher = Callable[[str, float], Awaitable[bytes]]
 
 
+async def _https_only(request: httpx.Request) -> None:
+    if request.url.scheme != "https":
+        raise httpx.UnsupportedProtocol(f"HTTPS exigé : {request.url}", request=request)
+
+
+def https_client(timeout: float | None) -> httpx.AsyncClient:
+    """Client qui suit les redirections, mais refuse toute étape hors HTTPS."""
+    return httpx.AsyncClient(timeout=timeout, follow_redirects=True, event_hooks={"request": [_https_only]})
+
+
 async def _default_fetcher(url: str, timeout: float) -> bytes:
-    async with httpx.AsyncClient(timeout=timeout, follow_redirects=True) as c:
+    async with https_client(timeout) as c:
         r = await c.get(url)
         r.raise_for_status()
         return r.content
 
 
 def _verify_if_required(data: dict[str, Any]) -> bool:
-    """Verifie la signature si requis par le flag module ou l'env.
+    """Verifie la signature si elle est exigee, ou si elle est presente et qu'une cle est connue.
 
-    Retourne True si verification OK ou non requise. False si requis et echec.
+    Retourne True si verification OK ou sans objet, False sinon.
     Met a jour _SIGNATURE_CHECK_PERFORMED.
     """
     global _SIGNATURE_CHECK_PERFORMED
-    require = _signing._require_signature_from_env()
-    if not require:
+    sig = data.get("signature")
+    pubkey = _signing._resolve_default_public_key()
+    if not _signing._require_signature_from_env() and not (sig and pubkey):
         return True
 
     _SIGNATURE_CHECK_PERFORMED = True
-    sig = data.get("signature")
     if not sig or not isinstance(sig, str):
         return False
-
-    pubkey = _signing._resolve_default_public_key()
     if pubkey is None:
         return False
 

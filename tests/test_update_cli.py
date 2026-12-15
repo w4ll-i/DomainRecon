@@ -1,5 +1,6 @@
 """Commande `domainrecon update`, de bout en bout : seul le réseau est simulé."""
 
+import asyncio
 import hashlib
 import json
 import os
@@ -9,6 +10,7 @@ import tempfile
 import time
 from pathlib import Path
 
+import httpx
 import pytest
 
 from domainrecon import __main__ as commande
@@ -102,10 +104,10 @@ def test_apply_puis_rollback(publie):
     assert exe.read_bytes() == NOUVEAU
     assert exe.with_name(exe.name + ".bak").read_bytes() == b"ancienne version"
 
-    assert commande.main(["update", "--rollback"]) == 0
+    assert commande.main(["update", "--rollback", "--dest", str(exe)]) == 0
     assert exe.read_bytes() == b"ancienne version"
     assert [p.name for p in exe.parent.iterdir()] == [exe.name]
-    assert commande.main(["update", "--rollback"]) == 2
+    assert commande.main(["update", "--rollback", "--dest", str(exe)]) == 2
 
 
 @pytest.mark.parametrize("cas", ["empreinte", "pas un exécutable"])
@@ -133,13 +135,52 @@ def test_apply_refuse_hors_portable_monofichier(publie, capsys):
     assert "releases" in capsys.readouterr().err
 
 
-def test_rollback_en_echec_garde_la_version_et_le_plan(publie):
+def test_rollback_sans_sauvegarde_garde_la_version(publie):
     _, _, exe = publie
     assert commande.main(["update", "--apply", "--yes", "--dest", str(exe)]) == 0
     exe.with_name(exe.name + ".bak").unlink()
-    assert commande.main(["update", "--rollback"]) == 2
+    assert commande.main(["update", "--rollback", "--dest", str(exe)]) == 2
     assert exe.read_bytes() == NOUVEAU
-    assert (Path(tempfile.gettempdir()) / "domainrecon_update_last_plan.json").exists()
+
+
+def test_rollback_ignore_un_plan_depose_dans_le_dossier_temporaire(publie, tmp_path):
+    victime, piege = tmp_path / "victime.exe", tmp_path / "piege.exe"
+    victime.write_bytes(b"victime")
+    piege.write_bytes(b"piege")
+    plan = Path(tempfile.gettempdir()) / "domainrecon_update_last_plan.json"
+    plan.write_text(json.dumps({"current": str(victime), "backup": str(piege)}), encoding="utf-8")
+    assert commande.main(["update", "--rollback"]) == 2
+    assert victime.read_bytes() == b"victime"
+
+
+@pytest.mark.parametrize("depart", ["http://example.invalid/a", "https://example.invalid/a"])
+def test_https_exige_redirections_comprises(depart):
+    """Une redirection vers http est refusée comme une adresse http directe."""
+    vues = []
+
+    def repond(request):
+        vues.append(str(request.url))
+        return httpx.Response(302, headers={"location": "http://example.invalid/b"})
+
+    async def scenario():
+        async with manifest.https_client(5) as client:
+            client._transport = httpx.MockTransport(repond)
+            client._mounts = {}
+            await client.get(depart)
+
+    with pytest.raises(httpx.UnsupportedProtocol):
+        asyncio.run(scenario())
+    assert all(url.startswith("https://") for url in vues)
+
+
+def test_script_windows_par_chemins_complets(publie, monkeypatch):
+    monkeypatch.setenv("SystemRoot", r"C:\Windows")
+    exe = publie[2]
+    script = Path(applier.write_windows_swap_script(applier.plan_apply(exe, exe.with_name("n.exe"))))
+    lignes = script.read_text(encoding="utf-8").splitlines()
+    for outil in ("chcp", "ping"):
+        (ligne,) = [x for x in lignes if outil in x.lower()]
+        assert ligne.startswith('"C:') and "System32" in ligne
 
 
 def test_exemple_de_manifeste_accepte():

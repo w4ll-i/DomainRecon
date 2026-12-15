@@ -17,11 +17,8 @@
 
 from __future__ import annotations
 
-import json
 import logging
-import os
 import sys
-import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -36,9 +33,6 @@ from ..security import require_json_body, require_local_client
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/update", tags=["update"])
-
-# Nom du plan serialise entre /apply et /rollback (meme fichier que la CLI).
-PLAN_FILE = "domainrecon_update_last_plan.json"
 
 # Garde-fou commun aux ecritures : requete locale + corps JSON.
 _LOCAL_JSON = [Depends(require_json_body), Depends(require_local_client)]
@@ -65,11 +59,6 @@ class RollbackRequest(BaseModel):
 # =============================================================================
 # Utilitaires
 # =============================================================================
-
-
-def _plan_path() -> Path:
-    """Emplacement du plan de retour arriere (meme que la CLI)."""
-    return Path(tempfile.gettempdir()) / PLAN_FILE
 
 
 def _manifest_to_dict(manifest: Any) -> dict[str, Any] | None:
@@ -216,8 +205,8 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
 
     Le remplacement effectif est delegue a `updater.applier.apply_update` :
     sous Windows un script detache attend la sortie du process pour swap, sous
-    POSIX un rename atomique s'enchaine. Le plan reste sur disque pour un
-    retour arriere ulterieur.
+    POSIX un rename atomique s'enchaine. L'ancien executable reste a cote,
+    en .bak, pour un retour arriere ulterieur.
     """
     if not body.yes:
         raise ApiError(400, "update.confirm_required")
@@ -260,10 +249,9 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
             },
         }
 
-    # Fichier temporaire cible : nom base sur la version distante.
-    tmp_dir = Path(tempfile.gettempdir())
-    suffix = Path(getattr(manifest, "download_url", "") or "update.bin").suffix or ".bin"
-    dest = tmp_dir / f"domainrecon-{getattr(manifest, 'version', 'update')}{suffix}"
+    # A cote de l'executable : meme volume, et hors du dossier temporaire partage.
+    current_exe = _detect_current_exe()
+    dest = current_exe.with_name(current_exe.name + ".new")
 
     try:
         download = await downloader.download_update(manifest, dest)
@@ -284,20 +272,12 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
             },
         }
 
-    current_exe = _detect_current_exe()
     try:
         applier.check_executable(download["path"])
         plan = applier.plan_apply(current_exe, download["path"])
     except Exception as exc:
         logger.error("Plan impossible : %s", exc)
         raise ApiError(500, "update.plan_failed") from exc
-
-    # Trace du plan pour un rollback ulterieur (meme emplacement que la CLI).
-    plan_path = _plan_path()
-    try:
-        plan_path.write_text(json.dumps(plan, ensure_ascii=False, indent=2), encoding="utf-8")
-    except OSError as exc:
-        logger.warning("Plan non ecrit sur disque (%s) : %s", plan_path, exc)
 
     try:
         result = applier.apply_update(plan)
@@ -310,7 +290,6 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
     full_plan["target_version"] = getattr(manifest, "version", None)
     full_plan["channel"] = body.channel
     full_plan["result"] = result
-    full_plan["plan_file"] = str(plan_path)
 
     if isinstance(result, dict) and result.get("status") == "error":
         return {"status": "error", "plan": full_plan}
@@ -329,47 +308,19 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
     responses={
         200: {"description": "Retour arriere declenche ou tentative"},
         403: {"description": "Requete non locale (api.local_only)"},
-        409: {"description": "Aucun plan sauvegarde a restaurer"},
+        409: {"description": "Aucune version sauvegardee a restaurer"},
         415: {"description": "Corps non JSON"},
     },
 )
 async def rollback_route(body: RollbackRequest, lang: LangQuery = None) -> dict[str, Any]:
-    """Relit le plan precedent et demande au module applier de restaurer."""
-    plan_path = _plan_path()
-    if not plan_path.exists():
-        raise ApiError(409, "update.no_plan")
+    """Remet en place la version sauvegardee a cote de l'executable (.bak)."""
+    from ...updater import applier
 
-    try:
-        plan = json.loads(plan_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        logger.warning("Plan illisible (%s) : %s", plan_path, exc)
-        raise ApiError(500, "update.plan_unreadable") from exc
-
-    try:
-        from ...updater import applier
-    except Exception as exc:
-        logger.error("Module updater.applier indisponible : %s", exc)
-        raise ApiError(500, "update.modules_unavailable") from exc
-
-    try:
-        result = applier.rollback(plan)
-    except Exception as exc:
-        logger.error("Rollback en erreur : %s", exc)
-        raise ApiError(500, "update.rollback_failed") from exc
-
-    # Echec : le plan reste en place, le retour arriere peut etre retente.
-    if result.get("status") != "ok":
-        return {"status": "error", "plan": {**plan, "result": result}}
-
-    # Marque le plan comme consomme pour eviter un double-rollback silencieux.
-    try:
-        done = plan_path.with_suffix(".done.json")
-        os.replace(plan_path, done)
-    except OSError:
-        # Sans gravite : le plan reste en place.
-        pass
-
-    enriched = dict(plan)
-    enriched["result"] = result
-
-    return {"status": "ok", "plan": enriched}
+    if not applier.is_self_updatable():
+        raise ApiError(409, msg("api.update_not_packaged"))
+    plan = applier.rollback_plan(_detect_current_exe())
+    if plan is None:
+        raise ApiError(409, "update.no_backup")
+    result = applier.rollback(plan)
+    status = "ok" if result["status"] == "ok" else "error"
+    return {"status": status, "plan": {**plan, "result": result}}

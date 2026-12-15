@@ -57,6 +57,10 @@ def plan_apply(
     }
 
 
+def _system_dir() -> Path:
+    return Path(os.environ.get("SystemRoot") or r"C:\Windows") / "System32"
+
+
 def write_windows_swap_script(plan: dict[str, Any]) -> str:
     """Écrit un .cmd qui attend, bascule le binaire, relance et s'efface."""
     current = plan["current"]
@@ -66,6 +70,9 @@ def write_windows_swap_script(plan: dict[str, Any]) -> str:
     pid = os.getpid()
     tmp_root = tempfile.gettempdir()
     script_path = Path(tmp_root) / f"domainrecon_update_{pid}.cmd"
+
+    # Chemins complets : un ping.exe posé dans le dossier courant ne doit pas être lancé.
+    system = _system_dir()
 
     def quoted(path: object) -> str:
         # Dans un script, % ouvre une variable même entre guillemets.
@@ -77,12 +84,12 @@ def write_windows_swap_script(plan: dict[str, Any]) -> str:
     lines = [
         "@echo off",
         "setlocal",
-        "chcp 65001 >nul",
-        "ping -n 3 127.0.0.1 >nul",
+        f"{quoted(system / 'chcp.com')} 65001 >nul",
+        f"{quoted(system / 'ping.exe')} -n 3 127.0.0.1 >nul",
         f"move /y {quoted(current)} {quoted(backup)} >nul 2>&1",
         f"if not exist {quoted(current)} move /y {quoted(new)} {quoted(current)} >nul 2>&1",
         f"if not exist {quoted(current)} move /y {quoted(backup)} {quoted(current)} >nul 2>&1",
-        f'start "" {quoted(current)}',
+        f'start "" /d {quoted(Path(current).parent)} {quoted(current)}',
         f"(goto) 2>nul & del /f /q {quoted(script_path)}",
         "exit /b 0",
         "",
@@ -104,6 +111,17 @@ def apply_update(plan: dict[str, Any], launch_after: bool = True) -> dict[str, A
         return {"status": "error", "error": f"unknown strategy: {strategy!r}"}
     except Exception as exc:
         return {"status": "error", "error": repr(exc)}
+
+
+def rollback_plan(current_exe: str | os.PathLike[str]) -> dict[str, Any] | None:
+    """Plan de retour arrière de cet exécutable ; None sans version sauvegardée.
+
+    Déduit de l'exécutable, jamais relu dans un fichier : un plan déposé par un
+    autre programme ferait remplacer n'importe quel fichier.
+    """
+    current = Path(current_exe).resolve()
+    backup = current.with_name(current.name + ".bak")
+    return {"current": str(current), "backup": str(backup)} if backup.is_file() else None
 
 
 def rollback(plan: dict[str, Any]) -> dict[str, Any]:
@@ -146,7 +164,8 @@ def _apply_windows(plan: dict[str, Any]) -> dict[str, Any]:
     flags = CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
 
     subprocess.Popen(
-        ["cmd.exe", "/c", script],
+        [str(_system_dir() / "cmd.exe"), "/d", "/c", script],
+        cwd=_system_dir(),
         # Sans cela, le monofichier relancé se croirait l'enfant de celui-ci et
         # chercherait ses fichiers dans un dossier temporaire déjà effacé.
         env={**os.environ, "PYINSTALLER_RESET_ENVIRONMENT": "1"},
