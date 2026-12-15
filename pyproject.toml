@@ -46,7 +46,7 @@ dependencies = [
     # Fenêtre native : WebView2 (Windows), WebKitGTK ou Qt (Linux).
     "pywebview>=6.2,<7",
     # Chiffrement (Fernet) des clés API enregistrées dans les Réglages : core/crypto.py.
-    "cryptography>=45.0.0,<51",
+    "cryptography>=45.0.0,<52",
     # Notifications de bureau des alertes de surveillance : notify/channels.py (repli silencieux si indisponible).
     "plyer>=2.1.0,<3.0",
 ]
