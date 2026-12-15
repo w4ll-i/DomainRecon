@@ -72,21 +72,6 @@ def _plan_path() -> Path:
     return Path(tempfile.gettempdir()) / PLAN_FILE
 
 
-def _manifest_url_for(channel: str) -> str | None:
-    """URL du manifeste pour un canal.
-
-    L'operateur peut fixer DOMAINRECON_UPDATE_MANIFEST_URL_<CANAL> pour un
-    manifeste par canal ; a defaut, DOMAINRECON_UPDATE_MANIFEST_URL s'applique.
-    None laisse le module `manifest` prendre son defaut en dur.
-    """
-    key = f"DOMAINRECON_UPDATE_MANIFEST_URL_{channel.strip().upper()}"
-    specific = os.environ.get(key)
-    if specific:
-        return specific.strip() or None
-    general = os.environ.get("DOMAINRECON_UPDATE_MANIFEST_URL")
-    return general.strip() if general else None
-
-
 def _manifest_to_dict(manifest: Any) -> dict[str, Any] | None:
     """Serialise un UpdateManifest en dict JSON-safe ; None reste None."""
     if manifest is None:
@@ -119,7 +104,7 @@ def _short_error(exc: BaseException) -> str:
 
 
 def _detect_current_exe() -> Path:
-    """Chemin de l'executable actif (livrable gele seulement, voir applier.is_packaged)."""
+    """Chemin de l'executable actif (portable monofichier, voir applier.is_self_updatable)."""
     return Path(sys.executable).resolve()
 
 
@@ -164,7 +149,7 @@ async def check(
             "error": _short_error(exc),
         }
 
-    url = _manifest_url_for(channel)
+    url = manifest_module.manifest_url_for(channel)
     try:
         manifest = await manifest_module.fetch_manifest(url=url)
     except Exception as exc:  # fail-closed sur toute surprise reseau/parse
@@ -221,7 +206,7 @@ async def check(
         200: {"description": "Mise a jour planifiee"},
         400: {"description": "Confirmation absente ou aucune mise a jour disponible"},
         403: {"description": "Requete non locale (api.local_only)"},
-        409: {"description": "Application lancee depuis les sources : aucun executable a remplacer"},
+        409: {"description": "Pas le portable monofichier : rien a remplacer"},
         415: {"description": "Corps non JSON"},
         502: {"description": "Manifeste indisponible"},
     },
@@ -245,11 +230,11 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
         logger.error("Modules de mise a jour indisponibles : %s", exc)
         raise ApiError(500, "update.modules_unavailable") from exc
 
-    # Avant tout telechargement : depuis les sources, rien a remplacer.
-    if not applier.is_packaged():
+    # Avant tout telechargement : seul le portable monofichier se remplace lui-meme.
+    if not applier.is_self_updatable():
         raise ApiError(409, msg("api.update_not_packaged"))
 
-    url = _manifest_url_for(body.channel)
+    url = manifest_module.manifest_url_for(body.channel)
     try:
         manifest = await manifest_module.fetch_manifest(url=url)
     except Exception as exc:
@@ -301,6 +286,7 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
 
     current_exe = _detect_current_exe()
     try:
+        applier.check_executable(download["path"])
         plan = applier.plan_apply(current_exe, download["path"])
     except Exception as exc:
         logger.error("Plan impossible : %s", exc)
@@ -371,6 +357,10 @@ async def rollback_route(body: RollbackRequest, lang: LangQuery = None) -> dict[
         logger.error("Rollback en erreur : %s", exc)
         raise ApiError(500, "update.rollback_failed") from exc
 
+    # Echec : le plan reste en place, le retour arriere peut etre retente.
+    if result.get("status") != "ok":
+        return {"status": "error", "plan": {**plan, "result": result}}
+
     # Marque le plan comme consomme pour eviter un double-rollback silencieux.
     try:
         done = plan_path.with_suffix(".done.json")
@@ -381,8 +371,5 @@ async def rollback_route(body: RollbackRequest, lang: LangQuery = None) -> dict[
 
     enriched = dict(plan)
     enriched["result"] = result
-
-    if isinstance(result, dict) and result.get("status") == "error":
-        return {"status": "error", "plan": enriched}
 
     return {"status": "ok", "plan": enriched}

@@ -59,7 +59,7 @@
   "api.uninstall_not_done": "DomainRecon n'a pas été désinstallé : rien à fermer.",
   "api.uninstall_running": "Une désinstallation est déjà en cours.",
   "api.uninstalled": "DomainRecon a été désinstallé : fermez l'application.",
-  "api.update_not_packaged": "Mise à jour impossible : DomainRecon est lancé depuis les sources, il n'y a pas d'exécutable à remplacer.",
+  "api.update_not_packaged": "Seul l'exécutable portable en un seul fichier se met à jour lui-même : téléchargez la nouvelle version depuis la page Releases.",
   "api.validation_error": "Requête invalide ({fields})",
   "api.vpn_api_failed": "am.i.mullvad.net n'a pas pu être interrogé (réponse absente ou inattendue)",
   "api.vpn_cli_failed": "la commande « mullvad status » a échoué (service Mullvad arrêté ou sortie non reconnue)",

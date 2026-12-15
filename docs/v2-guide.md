@@ -339,7 +339,7 @@ Pour les operateurs qui conservent des scans v1, le moteur applique le meme bare
 
 ## 8. Systeme d'auto-update
 
-Le moteur se met a jour via la sous-commande `update`.
+Seul l'executable portable en un seul fichier (`DomainRecon-<version>-portable.exe`) se met a jour lui-meme. Pour l'installeur, le zip et le paquet `.deb`, `--check` signale la nouvelle version ; telechargez-la depuis la page [Releases](https://github.com/w4ll-i/DomainRecon/releases).
 
 ### 8.1 Commandes CLI
 
@@ -347,29 +347,24 @@ Le moteur se met a jour via la sous-commande `update`.
 # Verifier la presence d'une version plus recente
 domainrecon update --check
 
-# Appliquer la mise a jour
+# Telecharger, verifier et appliquer (demande confirmation, sauf avec --yes)
 domainrecon update --apply
 
 # Revenir a la version precedente
 domainrecon update --rollback
 
-# Changer de canal
-domainrecon update --channel stable
-domainrecon update --channel beta
+# Canal beta
+domainrecon update --check --channel beta
 ```
 
-Sortie type de `--check` :
+Sortie de `--check` :
 
 ```
-Current version : 2.0.0
-Latest (stable) : 2.1.0
-Release date    : 2026-10-24
-Size            : 42.1 MB
-SHA256          : 7f3a9c...
-Signature       : present (Ed25519)
-Changelog       : https://.../releases/2.1.0
-Run: domainrecon update --apply
+Mise à jour disponible : 1.1.0 -> 1.2.0
+Notes de version : https://github.com/w4ll-i/DomainRecon/releases/tag/v1.2.0
 ```
+
+`--format json` donne la meme chose pour un script ; avec `--apply`, il exige `--yes`. Code de sortie : 0 en cas de succes, 2 en cas d'erreur.
 
 ### 8.2 Routes API
 
@@ -377,65 +372,43 @@ Run: domainrecon update --apply
 |---------|--------|------|
 | GET | `/api/update/check` | Retourne le manifeste courant et l'etat |
 | POST | `/api/update/apply` | Lance le telechargement et le swap |
-| POST | `/api/update/rollback` | Restaure le backup precedent |
+| POST | `/api/update/rollback` | Restaure la version precedente |
 
 ### 8.3 Verification et swap
 
-- Le binaire telecharge est verifie par SHA256 avant toute action.
-- Si une signature Ed25519 est presente, elle est verifiee contre la cle publique embarquee dans l'application.
-- Un echec de verification annule la mise a jour et conserve l'ancienne version intacte.
-- Sous Windows, le swap est atomique via un script batch (`updater.bat`) genere a la volee : il attend la sortie du processus, deplace l'ancien binaire dans `backup/`, copie le nouveau, puis relance.
-- Sous Linux, le swap utilise `rename(2)` qui est atomique sur le meme systeme de fichiers.
-- Le dernier backup est conserve dans `backup/` et sert au rollback. Les anciens backups sont purges au-dela de trois versions.
+- La taille et l'empreinte SHA256 du binaire sont verifiees avant toute action ; un echec laisse la version en place intacte.
+- La signature Ed25519 du manifeste n'est verifiee que si `DOMAINRECON_UPDATE_REQUIRE_SIG=1` (voir [Configuration](configuration.md)). Sans elle, la confiance repose sur l'hebergement du manifeste.
+- L'ancien executable est conserve a cote du nouveau, avec l'extension `.bak` ; il sert au retour arriere. Une seule version est gardee.
+- Sous Windows, un script detache fait l'echange puis relance l'application.
 
 ### 8.4 Canaux
 
-- `stable` : versions publiees et validees, defaut.
-- `beta` : versions candidates, mises a jour plus frequentes. Les enregistrements laboratoire d'une beta peuvent avoir un fingerprint different d'une stable precedente ; c'est attendu.
+`stable` (defaut) ou `beta`. Un manifeste d'un autre canal que celui demande est refuse. `DOMAINRECON_UPDATE_MANIFEST_URL_BETA` donne l'adresse du manifeste beta.
 
 ---
 
 ## 9. Format du manifeste d'update
 
-Le manifeste est servi en JSON a une URL fixe par canal.
+Par defaut, le manifeste est le fichier `manifest.json` joint a la derniere release GitHub. Exemple commente : [update-manifest.example.json](update-manifest.example.json).
 
 ```json
 {
+  "version": "1.2.0",
   "channel": "stable",
-  "version": "2.1.0",
-  "released_at": "2026-10-24T09:00:00Z",
-  "min_prev_version": "2.0.0",
-  "artifacts": [
-    {
-      "platform": "windows-x64",
-      "kind": "portable",
-      "url": "https://.../DomainRecon-Portable-x64-2.1.0.exe",
-      "size_bytes": 44138496,
-      "sha256": "7f3a9c2b1e8f...a01",
-      "signature": "base64:MEUCIQD..."
-    },
-    {
-      "platform": "linux-amd64",
-      "kind": "deb",
-      "url": "https://.../domainrecon_2.1.0_amd64.deb",
-      "size_bytes": 39112233,
-      "sha256": "a1b2c3d4...88f",
-      "signature": "base64:MEUCIQB..."
-    }
-  ],
-  "notes_url": "https://.../releases/2.1.0",
-  "mandatory": false
+  "released_at": "2026-12-20T09:00:00Z",
+  "min_from_version": null,
+  "download_url": "https://github.com/w4ll-i/DomainRecon/releases/download/v1.2.0/DomainRecon-1.2.0-portable.exe",
+  "sha256": "<64 caracteres hexadecimaux>",
+  "size_bytes": 197132288,
+  "signature": null,
+  "changelog_url": "https://github.com/w4ll-i/DomainRecon/releases/tag/v1.2.0"
 }
 ```
 
-Champs :
-
-- `channel` : `stable` ou `beta`.
-- `version` : SemVer.
-- `min_prev_version` : version minimale admise pour la mise a jour differentielle.
-- `artifacts[].sha256` : empreinte obligatoire, verifiee apres telechargement.
-- `artifacts[].signature` : signature Ed25519 base64 du binaire, optionnelle mais verifiee si presente.
-- `mandatory` : si `true`, le CLI refuse de scanner tant que la mise a jour n'est pas appliquee.
+- `released_at` : date ISO 8601 ou secondes Unix.
+- `min_from_version` : version minimale pour une mise a jour directe ; `null` pour toutes.
+- `sha256`, `size_bytes` : obligatoires, verifies apres telechargement.
+- `signature` : signature Ed25519 du manifeste en base64, facultative.
 
 ---
 
@@ -447,7 +420,7 @@ Les modules reseau bas niveau (masscan, SYN scan natif) requierent un privilege 
 
 ### 10.2 Chromium out of sync
 
-Les modules qui prennent des captures web utilisent un Chromium headless. En cas d'incompatibilite : `domainrecon update --component chromium`. En l'absence de Chromium, `web.screenshot` et `identity.visual` sont desactives sans bloquer le scan.
+Les modules qui prennent des captures web utilisent un Chromium headless. Les livrables l'embarquent ; depuis les sources : `python -m playwright install chromium`. En l'absence de Chromium, `web.screenshot` et `identity.visual` sont desactives sans bloquer le scan.
 
 ### 10.3 Scans offline
 

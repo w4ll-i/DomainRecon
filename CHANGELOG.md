@@ -69,7 +69,9 @@ Moteur post-frontière v2 : audit DAG déterministe à plafond de furtivité ré
 
 - Le plafond de furtivité choisi dans l'interface est transmis au moteur v2 (`stealth` de `POST /api/scans`) ;
   il était ignoré et le scan tournait toujours au défaut.
-- `/api/update/apply` refuse de s'exécuter depuis les sources : il visait le dossier du projet.
+- `domainrecon update` fonctionne : `--check`, `--apply` et `--rollback` appelaient des fonctions inexistantes.
+- La mise à jour est réservée au portable en un seul fichier ; depuis les sources, elle visait le dossier du projet.
+- Le manifeste de mise à jour est lu sur les releases GitHub : l'adresse prévue n'était pas un domaine enregistré.
 - Dépendances de l'interface : correctifs de sécurité (cross-spawn, react-router, undici, minimatch, vitest).
 
 ### Modifié

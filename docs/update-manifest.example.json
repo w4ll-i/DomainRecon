@@ -1,5 +1,5 @@
 {
-  "_comment_structure": "Exemple de manifeste d'auto-update DomainRecon. Hebergez ce fichier a l'URL referencee par DEFAULT_MANIFEST_URL (defaut : https://domainrecon.app/updates/manifest.json) ou surchargez via la variable d'environnement DOMAINRECON_UPDATE_MANIFEST_URL. Le client CLI (domainrecon update --check) et l'API (GET /api/update/check) consomment ce JSON.",
+  "_comment_structure": "Exemple de manifeste d'auto-update DomainRecon. Hebergez ce fichier a l'URL referencee par DEFAULT_MANIFEST_URL (defaut : https://github.com/w4ll-i/DomainRecon/releases/latest/download/manifest.json) ou surchargez via la variable d'environnement DOMAINRECON_UPDATE_MANIFEST_URL. Le client CLI (domainrecon update --check) et l'API (GET /api/update/check) consomment ce JSON.",
   "version": "1.1.0",
   "_comment_version": "Version semver de la release disponible. Compare a l'actuelle via engine comparator (1.0.0 < 1.0.1 < 1.1.0 < 2.0.0 ; les suffixes -beta/-rc1 sont rangs inferieurs au stable).",
 
@@ -12,7 +12,7 @@
   "min_from_version": null,
   "_comment_min_from_version": "Version minimale depuis laquelle la mise a jour directe est supportee. null : toute version. Utile pour couper les sauts majeurs qui demandent une migration intermediaire.",
 
-  "download_url": "https://domainrecon.app/releases/1.1.0/DomainRecon-1.1.0-portable.exe",
+  "download_url": "https://github.com/w4ll-i/DomainRecon/releases/download/v1.1.0/DomainRecon-1.1.0-portable.exe",
   "_comment_download_url": "URL HTTPS absolue du binaire portable a telecharger. Doit servir le fichier dont le SHA256 correspond au champ sha256 ci-dessous ; le client refuse en cas de mismatch.",
 
   "sha256": "f29dbcfb93179f555b5a0640be49a5b4495c1cd0cc2057e221ce567129d1ee2e",

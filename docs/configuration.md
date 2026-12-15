@@ -35,7 +35,7 @@ d'environnement ou un fichier `.env` placé dans le dossier des données. Le fic
 | `DOMAINRECON_NUCLEI_PATH` | aucun | Chemin du binaire [Nuclei](https://github.com/projectdiscovery/nuclei), pour le module `nuclei`. |
 | `DOMAINRECON_V2_STEALTH` | `F2` | Plafond de furtivité du moteur v2, de `F0` (passif) à `F5` (intrusif), quand le scan n'en choisit pas un. |
 | `DOMAINRECON_DNS_DOH` | `auto` | Repli DNS chiffré (DoH) : `auto` bascule vers un résolveur public quand le DNS classique ne répond pas, `off` l'interdit, `only` n'utilise que lui. |
-| `DOMAINRECON_UPDATE_MANIFEST_URL` | `https://domainrecon.app/updates/manifest.json` | Adresse du manifeste de mise à jour. |
+| `DOMAINRECON_UPDATE_MANIFEST_URL` | `https://github.com/w4ll-i/DomainRecon/releases/latest/download/manifest.json` | Adresse du manifeste de mise à jour. |
 | `DOMAINRECON_UPDATE_REQUIRE_SIG` | `0` | `1` refuse tout manifeste de mise à jour sans signature Ed25519 valide. |
 | `DOMAINRECON_UPDATE_PUBKEY_PEM` | aucun | Chemin de la clé publique Ed25519 (PEM) qui vérifie cette signature. |
 

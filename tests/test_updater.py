@@ -248,9 +248,9 @@ def test_write_windows_swap_script_runs_dry(tmp_path: Path, monkeypatch: pytest.
 
     assert script.exists()
     assert script.parent == tmp_path  # bien ancré dans le TEMP maquillé
-    content = script.read_text(encoding="ascii")
+    content = script.read_text(encoding="utf-8")
     assert "move" in content
-    assert "timeout" in content
+    assert "ping" in content  # `timeout` échoue sans console
 
 
 def test_rollback_restores_backup(tmp_path: Path) -> None:

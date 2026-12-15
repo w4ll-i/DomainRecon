@@ -7,6 +7,7 @@ import os
 import re
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 import httpx
@@ -15,12 +16,30 @@ from . import signing as _signing
 
 DEFAULT_MANIFEST_URL: str = os.environ.get(
     "DOMAINRECON_UPDATE_MANIFEST_URL",
-    "https://domainrecon.app/updates/manifest.json",
+    "https://github.com/w4ll-i/DomainRecon/releases/latest/download/manifest.json",
 )
 
 # Flag introspectable par les tests : passe a True a chaque fetch_manifest
 # ayant tente une verification de signature (succes ou echec).
 _SIGNATURE_CHECK_PERFORMED: bool = False
+
+
+def manifest_url_for(channel: str) -> str:
+    """URL du manifeste d'un canal.
+
+    DOMAINRECON_UPDATE_MANIFEST_URL_<CANAL> prime, puis DOMAINRECON_UPDATE_MANIFEST_URL,
+    puis l'adresse par défaut.
+    """
+    specific = (os.environ.get(f"DOMAINRECON_UPDATE_MANIFEST_URL_{channel.strip().upper()}") or "").strip()
+    general = (os.environ.get("DOMAINRECON_UPDATE_MANIFEST_URL") or "").strip()
+    return specific or general or DEFAULT_MANIFEST_URL
+
+
+def _timestamp(value: Any) -> int:
+    """Date de publication en secondes Unix : nombre, ou date ISO 8601 (« Z » compris)."""
+    if isinstance(value, str) and not value.strip().isdigit():
+        return int(datetime.fromisoformat(value.strip().replace("Z", "+00:00")).timestamp())
+    return int(value)
 
 
 @dataclass(frozen=True)
@@ -61,8 +80,8 @@ class UpdateManifest:
         return cls(
             version=str(data["version"]).strip(),
             channel=str(data["channel"]).strip(),
-            released_at=int(data["released_at"]),
-            min_from_version=str(data["min_from_version"]).strip(),
+            released_at=_timestamp(data["released_at"]),
+            min_from_version=str(data["min_from_version"] or "0.0.0").strip(),
             download_url=str(data["download_url"]).strip(),
             sha256=str(data["sha256"]).strip().lower(),
             size_bytes=int(data["size_bytes"]),

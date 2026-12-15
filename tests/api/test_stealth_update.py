@@ -100,7 +100,7 @@ def test_le_module_v2_applique_le_plafond_du_scan(monkeypatch, choisi, attendu):
     assert vus == [attendu]
 
 
-def test_apply_refuse_depuis_les_sources(monkeypatch):
+def test_apply_refuse_hors_portable_monofichier(monkeypatch):
     async def interdit(*args, **kwargs):
         raise AssertionError("aucun téléchargement attendu")
 
