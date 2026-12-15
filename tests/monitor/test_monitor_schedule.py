@@ -7,6 +7,7 @@
 
 import asyncio
 import json
+import threading
 from datetime import datetime, timedelta
 
 import httpx
@@ -183,14 +184,44 @@ async def test_aucun_emplacement_libre_reporte_la_surveillance():
 async def test_annulation_rend_l_echeance():
     watch_id = add_watch("a.test", next_run_at=NOW)
 
+    demarre = asyncio.Event()
+
     async def runner(spec):
+        demarre.set()
         await asyncio.Event().wait()
 
     task = asyncio.ensure_future(service.run_due(runner, clock=Horloge()))
-    await asyncio.sleep(0.2)
+    await asyncio.wait_for(demarre.wait(), timeout=10)
     task.cancel()
     with pytest.raises(asyncio.CancelledError):
         await task
+    assert read_watch(watch_id).next_run_at == NOW
+
+
+@asynchrone
+async def test_annulation_pendant_la_reservation_rend_l_echeance(monkeypatch):
+    """Régression : échéance déjà avancée en base, annulation avant que la boucle ne reprenne la main."""
+    watch_id = add_watch("a.test", next_run_at=NOW)
+    reserve_reelle = service._claim_with_frequency
+    reservee, reprendre = threading.Event(), threading.Event()
+
+    def reserve(*args):
+        spec = reserve_reelle(*args)
+        reservee.set()
+        reprendre.wait(10)
+        return spec
+
+    monkeypatch.setattr(service, "_claim_with_frequency", reserve)
+    runner = FauxRunner()
+    task = asyncio.ensure_future(service.run_due(runner, clock=Horloge()))
+    assert await asyncio.to_thread(reservee.wait, 10)
+    assert read_watch(watch_id).next_run_at != NOW
+    task.cancel()
+    await asyncio.sleep(0)
+    reprendre.set()
+    with pytest.raises(asyncio.CancelledError):
+        await task
+    assert runner.calls == []
     assert read_watch(watch_id).next_run_at == NOW
 
 

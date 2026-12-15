@@ -72,6 +72,7 @@ Moteur post-frontière v2 : audit DAG déterministe à plafond de furtivité ré
 - `domainrecon update` fonctionne : `--check`, `--apply` et `--rollback` appelaient des fonctions inexistantes.
 - La mise à jour est réservée au portable en un seul fichier ; depuis les sources, elle visait le dossier du projet.
 - Le manifeste de mise à jour est lu sur les releases GitHub : l'adresse prévue n'était pas un domaine enregistré.
+- Surveillance : un arrêt pendant la réservation d'une échéance ne fait plus sauter le passage prévu.
 - Dépendances de l'interface : correctifs de sécurité (cross-spawn, react-router, undici, minimatch, vitest).
 
 ### Modifié

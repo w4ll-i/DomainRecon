@@ -12,6 +12,7 @@
 # =============================================================================
 
 import asyncio
+import contextlib
 import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
@@ -257,7 +258,17 @@ async def _run_leased(
 ) -> RunResult:
     """Exécution d'une surveillance dont le bail est tenu : réservation de l'échéance, scan, alertes."""
     now = clock()
-    spec = await asyncio.to_thread(_claim_with_frequency, watch_id, expected, now)
+    reservation = asyncio.ensure_future(asyncio.to_thread(_claim_with_frequency, watch_id, expected, now))
+    try:
+        spec = await asyncio.shield(reservation)
+    except asyncio.CancelledError:
+        # Annulé pendant la réservation : elle va au bout dans son fil, et si elle
+        # aboutit, l'échéance est rendue (sinon la surveillance sauterait un passage).
+        with contextlib.suppress(Exception):
+            if (reserved := await asyncio.shield(reservation)) is not None:
+                reserved_next = schedule.next_run(reserved.frequency, now)
+                await asyncio.shield(asyncio.to_thread(_restore, watch_id, reserved_next, expected))
+        raise
     if spec is None:
         return RunResult(watch_id, "", "skipped")
     claimed_next = schedule.next_run(spec.frequency, now)
