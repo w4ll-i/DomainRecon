@@ -3,6 +3,7 @@
 Verification cote client, signature cote outillage de release.
 Fail closed : toute exception pendant la verification renvoie False.
 """
+
 from __future__ import annotations
 
 import base64
@@ -39,9 +40,7 @@ def _require_signature_from_env() -> bool:
 def _canonical_bytes(manifest_dict: dict[str, Any]) -> bytes:
     """Serialisation canonique du manifest sans le champ signature."""
     stripped = {k: v for k, v in manifest_dict.items() if k != "signature"}
-    return json.dumps(
-        stripped, sort_keys=True, separators=(",", ":"), ensure_ascii=False
-    ).encode("utf-8")
+    return json.dumps(stripped, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode("utf-8")
 
 
 def load_public_key_pem(path: str | pathlib.Path) -> Ed25519PublicKey:
@@ -57,9 +56,7 @@ def load_public_key_base64(b64: str) -> Ed25519PublicKey:
     """Charge une cle publique Ed25519 depuis 32 octets encodes en base64."""
     raw = base64.b64decode(b64.strip(), validate=False)
     if len(raw) != 32:
-        raise ValueError(
-            f"ed25519 public key must be 32 bytes, got {len(raw)}"
-        )
+        raise ValueError(f"ed25519 public key must be 32 bytes, got {len(raw)}")
     return Ed25519PublicKey.from_public_bytes(raw)
 
 

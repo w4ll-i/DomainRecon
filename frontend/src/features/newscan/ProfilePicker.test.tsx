@@ -108,6 +108,7 @@ describe("choix du profil de scan", () => {
       profile: "personnalise",
       selected: ["dns_records", "security_headers", "open_ports"],
       authorized_target: true,
+      stealth: "F2",
     });
   });
 

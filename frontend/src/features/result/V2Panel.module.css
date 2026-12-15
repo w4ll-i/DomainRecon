@@ -57,7 +57,7 @@
 
 .scoreValue {
   font-family: var(--font-display);
-  font-size: 40px;
+  font-size: 48px;
   font-weight: 700;
   line-height: 1;
 }
@@ -77,7 +77,6 @@
   border-radius: 999px;
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   color: var(--text);
 }
 
@@ -151,9 +150,8 @@
   gap: 6px;
   padding: 2px 8px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.02em;
   background: var(--surface-raised, rgba(0, 0, 0, 0.04));
   color: var(--text);
   border: 1px solid var(--border-subtle, var(--border));
@@ -171,7 +169,7 @@
   padding: 0 4px;
   border-radius: 8px;
   background: rgba(0, 0, 0, 0.08);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .sevChip[data-severity="CRITICAL"] {
@@ -254,8 +252,6 @@
   font-weight: 600;
   color: var(--text-muted);
   font-size: 12px;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
   border-bottom: 1px solid var(--border-subtle, var(--border));
   background: transparent;
 }
@@ -289,7 +285,7 @@
 }
 
 .monoCell {
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-mono);
   font-size: 12px;
   color: var(--text-muted);
 }
@@ -315,7 +311,7 @@
   flex: 1;
   margin: 0;
   font-family: var(--font-display);
-  font-size: 18px;
+  font-size: 20px;
   font-weight: 600;
   min-width: 0;
 }
@@ -354,9 +350,7 @@
 }
 
 .modalMeta dt {
-  font-size: 11px;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: 12px;
   color: var(--text-muted);
 }
 
@@ -379,7 +373,6 @@
   font-size: 13px;
   font-weight: 600;
   color: var(--text);
-  letter-spacing: 0.02em;
 }
 
 .modalText {
@@ -403,10 +396,10 @@
 .snippet {
   margin: 0;
   padding: var(--space-3);
-  background: var(--surface-code, #0f172a);
-  color: var(--text-code, #e2e8f0);
+  background: var(--surface-raised);
+  color: var(--text);
   border-radius: var(--radius);
-  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-family: var(--font-mono);
   font-size: 12px;
   line-height: 1.5;
   overflow-x: auto;

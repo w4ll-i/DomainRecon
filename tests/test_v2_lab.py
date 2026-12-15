@@ -24,6 +24,7 @@ from domainrecon.engine.lab import (
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _make_record(
     module_id: str,
     finding_id: str,
@@ -45,6 +46,7 @@ def _make_record(
 # 1. Roundtrip en memoire
 # ---------------------------------------------------------------------------
 
+
 def test_fixture_store_roundtrip_memory():
     store = FixtureStore()
     record_a = _make_record("net_transport", "0001", received=b"\x01")
@@ -61,6 +63,7 @@ def test_fixture_store_roundtrip_memory():
 # ---------------------------------------------------------------------------
 # 2. Persistance disque
 # ---------------------------------------------------------------------------
+
 
 def test_fixture_store_persists_to_disk(tmp_path):
     store = FixtureStore(root=tmp_path)
@@ -88,6 +91,7 @@ def test_fixture_store_persists_to_disk(tmp_path):
 # 3. Transport mocke : rejeu dans l'ordre
 # ---------------------------------------------------------------------------
 
+
 def test_mocked_transport_replays_in_order():
     store = FixtureStore()
     store.put(_make_record("net_transport", "0001", received=b"A", rtt_ms=0.1))
@@ -105,6 +109,7 @@ def test_mocked_transport_replays_in_order():
 # 4. Transport mocke strict : LookupError sans fixture
 # ---------------------------------------------------------------------------
 
+
 def test_mocked_transport_strict_raises_on_miss():
     store = FixtureStore()
     transport = MockedTransport(store, strict=True)
@@ -115,6 +120,7 @@ def test_mocked_transport_strict_raises_on_miss():
 # ---------------------------------------------------------------------------
 # 5. Transport mocke non strict : paire vide
 # ---------------------------------------------------------------------------
+
 
 def test_mocked_transport_non_strict_returns_empty():
     store = FixtureStore()
@@ -127,6 +133,7 @@ def test_mocked_transport_non_strict_returns_empty():
 # ---------------------------------------------------------------------------
 # 6. RecordingTransport : finding_ids sequentiels
 # ---------------------------------------------------------------------------
+
 
 def test_recording_transport_builds_finding_ids():
     store = FixtureStore()
@@ -148,6 +155,7 @@ def test_recording_transport_builds_finding_ids():
 # 7. Replay scan : offline, 2 modules, 2 findings
 # ---------------------------------------------------------------------------
 
+
 def test_replay_scan_offline_no_network():
     store = FixtureStore()
     store.put(_make_record("net_transport", "0001", received=b"net"))
@@ -164,6 +172,7 @@ def test_replay_scan_offline_no_network():
 # ---------------------------------------------------------------------------
 # 8. Empreinte deterministe
 # ---------------------------------------------------------------------------
+
 
 def test_fixture_fingerprint_deterministic():
     records_a = [
@@ -190,6 +199,7 @@ def test_fixture_fingerprint_deterministic():
 # ---------------------------------------------------------------------------
 # 9. Context lab_mode : bascule du mode global
 # ---------------------------------------------------------------------------
+
 
 def test_lab_mode_context_toggles_global():
     store = FixtureStore()

@@ -4,7 +4,8 @@
 
 from __future__ import annotations
 
-from typing import Any, Iterable, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 # ---------------------------------------------------------------------------
 # Tables : etiquettes bilingues, emoji de severite, ordre
@@ -100,6 +101,7 @@ _I18N: dict[str, dict[str, str]] = {
 # ---------------------------------------------------------------------------
 # Helpers texte / cellule
 # ---------------------------------------------------------------------------
+
 
 def _lang(lang: str) -> str:
     """Normalise la langue vers fr ou en."""
@@ -205,6 +207,7 @@ def _severity_counts_text(counts: Mapping[str, Any] | None, lang: str) -> str:
 # Blocs de rendu
 # ---------------------------------------------------------------------------
 
+
 def _render_header(payload: Mapping[str, Any], lang: str) -> list[str]:
     """Ligne de titre et score global."""
     glob = payload.get("global") or {}
@@ -257,9 +260,7 @@ def _render_family_table(payload: Mapping[str, Any], lang: str) -> list[str]:
         lines += ["-", ""]
         return lines
 
-    lines.append(
-        f"| {col_family} | {col_grade} | {col_score} | {col_findings} | {col_breakdown} |"
-    )
+    lines.append(f"| {col_family} | {col_grade} | {col_score} | {col_findings} | {col_breakdown} |")
     lines.append("|---|---|---|---|---|")
     # Tri stable : par poids descendant implicite via l'ordre d'insertion du payload.
     for family, entry in per_family.items():
@@ -273,8 +274,7 @@ def _render_family_table(payload: Mapping[str, Any], lang: str) -> list[str]:
         if not measured:
             grade = f"{grade} ({unmeasured_label})"
         lines.append(
-            f"| {_cell(label)} | {_cell(grade)} | {_cell(score)} "
-            f"| {_cell(count_cell)} | {_cell(breakdown)} |"
+            f"| {_cell(label)} | {_cell(grade)} | {_cell(score)} | {_cell(count_cell)} | {_cell(breakdown)} |"
         )
     lines.append("")
     return lines
@@ -301,9 +301,7 @@ def _render_findings_table(findings: list[Mapping[str, Any]], lang: str) -> list
         module_id = _cell(finding.get("module_id"))
         title = _cell(_pick_bilingual(finding.get("title"), lang))
         impact = _format_impact(finding.get("score_impact"))
-        lines.append(
-            f"| {emoji} {sev} | `{module_id}` | {title} | {impact} |"
-        )
+        lines.append(f"| {emoji} {sev} | `{module_id}` | {title} | {impact} |")
     lines.append("")
     return lines
 
@@ -377,6 +375,7 @@ def _render_finding_section(
 # API publique
 # ---------------------------------------------------------------------------
 
+
 def render_v2_markdown(payload: Mapping[str, Any], lang: str = "fr") -> bytes:
     """Rendu Markdown GitHub-flavored du payload v2.
 
@@ -395,9 +394,7 @@ def render_v2_markdown(payload: Mapping[str, Any], lang: str = "fr") -> bytes:
     data: Mapping[str, Any] = payload or {}
 
     raw_findings = data.get("findings") or []
-    findings: list[Mapping[str, Any]] = [
-        f for f in raw_findings if isinstance(f, Mapping)
-    ]
+    findings: list[Mapping[str, Any]] = [f for f in raw_findings if isinstance(f, Mapping)]
     findings_sorted = sorted(findings, key=_severity_sort_key)
 
     lines: list[str] = []

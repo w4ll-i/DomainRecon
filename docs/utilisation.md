@@ -83,7 +83,7 @@ Chaque constat a un volet **Comprendre et corriger** :
 - souvent un extrait de configuration à copier, avec une variante par plateforme (nginx, Apache…) ;
 - un lien vers la documentation officielle.
 
-Ces textes existent en français et en anglais pour chacun des 84 modules.
+Ces textes existent en français et en anglais pour chacun des 85 modules.
 
 ## Exporter un rapport
 

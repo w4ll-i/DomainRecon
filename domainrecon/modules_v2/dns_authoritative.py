@@ -5,6 +5,7 @@ cookies, NSEC/NSEC3 walking et crack offline, verification de la chaine
 DNSSEC, snoop d'open resolver et sondes SVCB/HTTPS. Pur stdlib,
 deterministe, fail-closed.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -58,13 +59,54 @@ _EDNS_COOKIE = 10
 
 # Wordlist embarquee : hotes communs pour cracker NSEC3 hors ligne.
 COMMON_HOSTS: list[str] = [
-    "www", "mail", "api", "dev", "staging", "test", "admin", "portal",
-    "vpn", "mx", "mx1", "mx2", "smtp", "pop", "imap", "ns1", "ns2",
-    "git", "jira", "wiki", "intranet", "mobile", "beta", "preprod",
-    "cdn", "static", "assets", "img", "download", "upload", "support",
-    "docs", "status", "cloud", "backup", "autodiscover", "owa",
-    "exchange", "sip", "ftp", "sftp", "ssh", "monitoring", "metrics",
-    "grafana", "kibana", "sentry", "ci",
+    "www",
+    "mail",
+    "api",
+    "dev",
+    "staging",
+    "test",
+    "admin",
+    "portal",
+    "vpn",
+    "mx",
+    "mx1",
+    "mx2",
+    "smtp",
+    "pop",
+    "imap",
+    "ns1",
+    "ns2",
+    "git",
+    "jira",
+    "wiki",
+    "intranet",
+    "mobile",
+    "beta",
+    "preprod",
+    "cdn",
+    "static",
+    "assets",
+    "img",
+    "download",
+    "upload",
+    "support",
+    "docs",
+    "status",
+    "cloud",
+    "backup",
+    "autodiscover",
+    "owa",
+    "exchange",
+    "sip",
+    "ftp",
+    "sftp",
+    "ssh",
+    "monitoring",
+    "metrics",
+    "grafana",
+    "kibana",
+    "sentry",
+    "ci",
 ]
 
 
@@ -93,9 +135,12 @@ _SEVERITY_SCORE: dict[str, int] = {
 # Remediations canoniques
 # ---------------------------------------------------------------------------
 
+
 def _remediation(
-    fr_expl: str, en_expl: str,
-    fr_steps: str, en_steps: str,
+    fr_expl: str,
+    en_expl: str,
+    fr_steps: str,
+    en_steps: str,
     snippet: str = "",
     doc_url: str = "https://datatracker.ietf.org/doc/html/rfc5155",
 ) -> RemediationSpec:
@@ -111,6 +156,7 @@ def _remediation(
 # ---------------------------------------------------------------------------
 # Encodage / decodage de noms DNS
 # ---------------------------------------------------------------------------
+
 
 def encode_dns_name(domain: str) -> bytes:
     """Encode un FQDN en labels longueur-prefixes termines par 0x00.
@@ -206,6 +252,7 @@ def decode_dns_name(data: bytes, offset: int) -> tuple[str, int]:
 # 0x20 bit randomization
 # ---------------------------------------------------------------------------
 
+
 def randomize_0x20(domain: str, prng: random.Random) -> str:
     """Mele aleatoirement la casse des caracteres alphabetiques du FQDN.
 
@@ -233,6 +280,7 @@ def randomize_0x20(domain: str, prng: random.Random) -> str:
 # Construction de la requete DNS avec OPT RR (NSID + Cookie)
 # ---------------------------------------------------------------------------
 
+
 def build_edns0_cookie_query(
     qname: str,
     qtype: int,
@@ -254,10 +302,10 @@ def build_edns0_cookie_query(
         ">HHHHHH",
         txid & 0xFFFF,
         0x0120,  # RD=1, AD=1
-        1,       # QDCOUNT
-        0,       # ANCOUNT
-        0,       # NSCOUNT
-        1,       # ARCOUNT (OPT RR)
+        1,  # QDCOUNT
+        0,  # ANCOUNT
+        0,  # NSCOUNT
+        1,  # ARCOUNT (OPT RR)
     )
     question = encode_dns_name(qname) + struct.pack(">HH", qtype & 0xFFFF, _CLASS_IN)
 
@@ -275,17 +323,14 @@ def build_edns0_cookie_query(
     cookie_opt = struct.pack(">HH", _EDNS_COOKIE, 8) + cookie
     rdata = nsid_opt + cookie_opt
 
-    opt_rr = (
-        opt_name
-        + struct.pack(">HHIH", _TYPE_OPT, udp_payload, ttl & 0xFFFFFFFF, len(rdata))
-        + rdata
-    )
+    opt_rr = opt_name + struct.pack(">HHIH", _TYPE_OPT, udp_payload, ttl & 0xFFFFFFFF, len(rdata)) + rdata
     return header + question + opt_rr
 
 
 # ---------------------------------------------------------------------------
 # Parsing de la reponse DNS
 # ---------------------------------------------------------------------------
+
 
 def parse_dns_response(data: bytes) -> dict[str, Any]:
     """Parse minimal d'une reponse DNS.
@@ -325,7 +370,7 @@ def parse_dns_response(data: bytes) -> dict[str, Any]:
         name, offset = decode_dns_name(data, offset)
         if not name or offset + 4 > len(data):
             return empty
-        qtype, qclass = struct.unpack(">HH", data[offset:offset + 4])
+        qtype, qclass = struct.unpack(">HH", data[offset : offset + 4])
         offset += 4
         out["questions"].append({"name": name, "type": qtype, "class": qclass})
     # Sections repetees.
@@ -334,25 +379,28 @@ def parse_dns_response(data: bytes) -> dict[str, Any]:
             name, offset = decode_dns_name(data, offset)
             if offset + 10 > len(data):
                 return out
-            rtype, rclass, ttl, rdlen = struct.unpack(">HHIH", data[offset:offset + 10])
+            rtype, rclass, ttl, rdlen = struct.unpack(">HHIH", data[offset : offset + 10])
             offset += 10
             if offset + rdlen > len(data):
                 return out
-            rdata_raw = data[offset:offset + rdlen]
+            rdata_raw = data[offset : offset + rdlen]
             offset += rdlen
-            out[section].append({
-                "name": name,
-                "type": rtype,
-                "class": rclass,
-                "ttl": ttl,
-                "rdata_raw": rdata_raw,
-            })
+            out[section].append(
+                {
+                    "name": name,
+                    "type": rtype,
+                    "class": rclass,
+                    "ttl": ttl,
+                    "rdata_raw": rdata_raw,
+                }
+            )
     return out
 
 
 # ---------------------------------------------------------------------------
 # NSEC3 : hash RFC 5155 et crack offline
 # ---------------------------------------------------------------------------
+
 
 def nsec3_hash(fqdn: str, salt: bytes, iterations: int) -> str:
     """Calcule le hash NSEC3 (RFC 5155) et retourne base32hex sans padding.
@@ -371,6 +419,7 @@ def nsec3_hash(fqdn: str, salt: bytes, iterations: int) -> str:
     for _ in range(iterations):
         digest = hashlib.sha1(digest + salt).digest()
     import base64
+
     b32 = base64.b32encode(digest).decode("ascii").rstrip("=")
     return b32.translate(_TO_B32HEX).lower()
 
@@ -411,6 +460,7 @@ def crack_nsec3_hashes_offline(
 # ---------------------------------------------------------------------------
 # Primitives reseau asynchrones
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class _UdpResult:
@@ -563,6 +613,7 @@ def _finding(
 # Probe 1 : 0x20 + EDNS0 Cookie + NSID + fallback TCP/53
 # ---------------------------------------------------------------------------
 
+
 async def probe_wire_0x20_cookies(
     nameserver_ip: str,
     zone: str,
@@ -578,8 +629,8 @@ async def probe_wire_0x20_cookies(
 
     randomized = randomize_0x20(zone.strip("."), prng)
     txid = prng.randint(0, 0xFFFF)
-    client_cookie = prng.randbytes(8) if hasattr(prng, "randbytes") else bytes(
-        prng.randint(0, 255) for _ in range(8)
+    client_cookie = (
+        prng.randbytes(8) if hasattr(prng, "randbytes") else bytes(prng.randint(0, 255) for _ in range(8))
     )
     query = build_edns0_cookie_query(randomized, _TYPE_SOA, txid, client_cookie)
 
@@ -602,83 +653,89 @@ async def probe_wire_0x20_cookies(
         )
         cookie_echoed, server_cookie_len = _edns_cookie_echoed(parsed, client_cookie)
         if not case_preserved:
-            findings.append(_finding(
-                module_id="dns_authoritative",
-                finding_id="dns_0x20_folded",
-                severity="MEDIUM",
-                title_fr="Nameserver replie la casse (0x20 non supporte)",
-                title_en="Nameserver folds case (0x20 unsupported)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=udp_result.rtt_ms,
-                    raw=udp_result.data,
-                    metadata={
-                        "sent": randomized,
-                        "echoed": echoed_name,
-                    },
-                ),
-                score=_SEVERITY_SCORE["MEDIUM"],
-                remediation=_remediation(
-                    fr_expl="Le serveur ne preserve pas la casse (0x20); vulnerable au cache poisoning.",
-                    en_expl="Server does not preserve case (0x20); weaker against cache poisoning.",
-                    fr_steps="Activer la preservation de la casse ou mettre a jour le logiciel.",
-                    en_steps="Enable case preservation or upgrade the DNS software.",
-                    doc_url="https://datatracker.ietf.org/doc/html/draft-vixie-dnsext-dns0x20-00",
-                ),
-            ))
+            findings.append(
+                _finding(
+                    module_id="dns_authoritative",
+                    finding_id="dns_0x20_folded",
+                    severity="MEDIUM",
+                    title_fr="Nameserver replie la casse (0x20 non supporte)",
+                    title_en="Nameserver folds case (0x20 unsupported)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=udp_result.rtt_ms,
+                        raw=udp_result.data,
+                        metadata={
+                            "sent": randomized,
+                            "echoed": echoed_name,
+                        },
+                    ),
+                    score=_SEVERITY_SCORE["MEDIUM"],
+                    remediation=_remediation(
+                        fr_expl="Le serveur ne preserve pas la casse (0x20); vulnerable au cache poisoning.",
+                        en_expl="Server does not preserve case (0x20); weaker against cache poisoning.",
+                        fr_steps="Activer la preservation de la casse ou mettre a jour le logiciel.",
+                        en_steps="Enable case preservation or upgrade the DNS software.",
+                        doc_url="https://datatracker.ietf.org/doc/html/draft-vixie-dnsext-dns0x20-00",
+                    ),
+                )
+            )
         if not cookie_echoed:
-            findings.append(_finding(
-                module_id="dns_authoritative",
-                finding_id="dns_cookie_missing",
-                severity="MEDIUM",
-                title_fr="EDNS0 Cookie non echoe (RFC 7873)",
-                title_en="EDNS0 Cookie not echoed (RFC 7873)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=udp_result.rtt_ms,
-                    raw=udp_result.data,
-                    metadata={
-                        "server_cookie_len": server_cookie_len,
-                        "client_cookie": client_cookie.hex(),
-                    },
-                ),
-                score=_SEVERITY_SCORE["MEDIUM"],
-                remediation=_remediation(
-                    fr_expl="Les DNS Cookies protegent contre le spoofing hors chemin.",
-                    en_expl="DNS Cookies mitigate off-path spoofing attacks.",
-                    fr_steps="Activer EDNS0 Cookies sur le serveur autoritaire.",
-                    en_steps="Enable EDNS0 Cookies on the authoritative server.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc7873",
-                ),
-            ))
+            findings.append(
+                _finding(
+                    module_id="dns_authoritative",
+                    finding_id="dns_cookie_missing",
+                    severity="MEDIUM",
+                    title_fr="EDNS0 Cookie non echoe (RFC 7873)",
+                    title_en="EDNS0 Cookie not echoed (RFC 7873)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=udp_result.rtt_ms,
+                        raw=udp_result.data,
+                        metadata={
+                            "server_cookie_len": server_cookie_len,
+                            "client_cookie": client_cookie.hex(),
+                        },
+                    ),
+                    score=_SEVERITY_SCORE["MEDIUM"],
+                    remediation=_remediation(
+                        fr_expl="Les DNS Cookies protegent contre le spoofing hors chemin.",
+                        en_expl="DNS Cookies mitigate off-path spoofing attacks.",
+                        fr_steps="Activer EDNS0 Cookies sur le serveur autoritaire.",
+                        en_steps="Enable EDNS0 Cookies on the authoritative server.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc7873",
+                    ),
+                )
+            )
     else:
         aimd.on_throttle_or_drop()
 
     if not isinstance(tcp_result, _UdpResult) or tcp_result is None:
-        findings.append(_finding(
-            module_id="dns_authoritative",
-            finding_id="dns_tcp53_down",
-            severity="HIGH",
-            title_fr="Nameserver refuse TCP/53 (RFC 7766 non respecte)",
-            title_en="Nameserver refuses TCP/53 (RFC 7766 non-compliance)",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.85,
-                rtt_ms=0.0,
-                raw=b"",
-                metadata={"nameserver": nameserver_ip},
-            ),
-            score=_SEVERITY_SCORE["HIGH"],
-            remediation=_remediation(
-                fr_expl="TCP/53 est obligatoire (RFC 7766) et requis pour les reponses > 512 octets.",
-                en_expl="TCP/53 is mandatory (RFC 7766) and required for responses > 512 bytes.",
-                fr_steps="Ouvrir TCP/53 cote reseau et activer la prise en charge TCP cote serveur.",
-                en_steps="Open TCP/53 on the firewall and enable TCP on the authoritative server.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc7766",
-            ),
-        ))
+        findings.append(
+            _finding(
+                module_id="dns_authoritative",
+                finding_id="dns_tcp53_down",
+                severity="HIGH",
+                title_fr="Nameserver refuse TCP/53 (RFC 7766 non respecte)",
+                title_en="Nameserver refuses TCP/53 (RFC 7766 non-compliance)",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.85,
+                    rtt_ms=0.0,
+                    raw=b"",
+                    metadata={"nameserver": nameserver_ip},
+                ),
+                score=_SEVERITY_SCORE["HIGH"],
+                remediation=_remediation(
+                    fr_expl="TCP/53 est obligatoire (RFC 7766) et requis pour les reponses > 512 octets.",
+                    en_expl="TCP/53 is mandatory (RFC 7766) and required for responses > 512 bytes.",
+                    fr_steps="Ouvrir TCP/53 cote reseau et activer la prise en charge TCP cote serveur.",
+                    en_steps="Open TCP/53 on the firewall and enable TCP on the authoritative server.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc7766",
+                ),
+            )
+        )
 
     return findings
 
@@ -704,12 +761,12 @@ def _edns_cookie_echoed(
         rdata = rr.get("rdata_raw") or b""
         pos = 0
         while pos + 4 <= len(rdata):
-            opt_code, opt_len = struct.unpack(">HH", rdata[pos:pos + 4])
+            opt_code, opt_len = struct.unpack(">HH", rdata[pos : pos + 4])
             pos += 4
             if pos + opt_len > len(rdata):
                 break
             if opt_code == _EDNS_COOKIE:
-                cookie_data = rdata[pos:pos + opt_len]
+                cookie_data = rdata[pos : pos + opt_len]
                 if len(cookie_data) >= 8 and cookie_data[:8] == client_cookie[:8]:
                     return True, max(0, len(cookie_data) - 8)
                 return False, max(0, len(cookie_data) - 8)
@@ -720,6 +777,7 @@ def _edns_cookie_echoed(
 # ---------------------------------------------------------------------------
 # Probe 2 : NSEC / NSEC3 walking
 # ---------------------------------------------------------------------------
+
 
 async def probe_nsec3_walk(
     nameserver_ip: str,
@@ -758,32 +816,34 @@ async def probe_nsec3_walk(
             rdata = rr.get("rdata_raw") or b""
             if rtype == _TYPE_NSEC:
                 next_name, _ = decode_dns_name(rdata, 0)
-                findings.append(_finding(
-                    module_id="dns_authoritative",
-                    finding_id="dns_nsec_walkable",
-                    severity="HIGH",
-                    title_fr="NSEC permet le walking complet de la zone",
-                    title_en="NSEC enables full zone walking",
-                    evidence=_make_evidence(
-                        kind=EvidenceKind.OBSERVED,
-                        confidence=0.95,
-                        rtt_ms=result.rtt_ms,
-                        raw=result.data,
-                        metadata={
-                            "owner": rr.get("name"),
-                            "next": next_name,
-                            "query": qname,
-                        },
-                    ),
-                    score=_SEVERITY_SCORE["HIGH"],
-                    remediation=_remediation(
-                        fr_expl="NSEC expose les noms adjacents; migrer vers NSEC3 avec hash opt-out.",
-                        en_expl="NSEC leaks neighboring names; migrate to NSEC3 with opt-out.",
-                        fr_steps="Resigner la zone avec NSEC3 et un salt rotatif.",
-                        en_steps="Resign the zone with NSEC3 and a rotating salt.",
-                        doc_url="https://datatracker.ietf.org/doc/html/rfc5155",
-                    ),
-                ))
+                findings.append(
+                    _finding(
+                        module_id="dns_authoritative",
+                        finding_id="dns_nsec_walkable",
+                        severity="HIGH",
+                        title_fr="NSEC permet le walking complet de la zone",
+                        title_en="NSEC enables full zone walking",
+                        evidence=_make_evidence(
+                            kind=EvidenceKind.OBSERVED,
+                            confidence=0.95,
+                            rtt_ms=result.rtt_ms,
+                            raw=result.data,
+                            metadata={
+                                "owner": rr.get("name"),
+                                "next": next_name,
+                                "query": qname,
+                            },
+                        ),
+                        score=_SEVERITY_SCORE["HIGH"],
+                        remediation=_remediation(
+                            fr_expl="NSEC expose les noms adjacents; migrer vers NSEC3 avec hash opt-out.",
+                            en_expl="NSEC leaks neighboring names; migrate to NSEC3 with opt-out.",
+                            fr_steps="Resigner la zone avec NSEC3 et un salt rotatif.",
+                            en_steps="Resign the zone with NSEC3 and a rotating salt.",
+                            doc_url="https://datatracker.ietf.org/doc/html/rfc5155",
+                        ),
+                    )
+                )
             elif rtype == _TYPE_NSEC3:
                 parsed_params = _parse_nsec3_record(rdata, rr.get("name"))
                 if parsed_params:
@@ -804,33 +864,35 @@ async def probe_nsec3_walk(
             wordlist=COMMON_HOSTS,
         )
         severity = "MEDIUM" if cracked else "LOW"
-        findings.append(_finding(
-            module_id="dns_authoritative",
-            finding_id="dns_nsec3_param",
-            severity=severity,
-            title_fr="NSEC3 observe : parametres captures",
-            title_en="NSEC3 observed: parameters captured",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.9,
-                rtt_ms=rtt_total,
-                raw=raw_sample,
-                metadata={
-                    "iterations": iterations,
-                    "salt_hex": salt.hex(),
-                    "captured_hashes": captured_hashes[:16],
-                    "cracked_subdomains": cracked,
-                },
-            ),
-            score=_SEVERITY_SCORE[severity],
-            remediation=_remediation(
-                fr_expl="NSEC3 avec peu d'iterations ou noms communs est crackable hors ligne.",
-                en_expl="NSEC3 with low iterations or common names is crackable offline.",
-                fr_steps="Reduire les hotes exposes et suivre RFC 9276 (iterations proches de 0).",
-                en_steps="Reduce exposed hosts and follow RFC 9276 (iterations close to 0).",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc9276",
-            ),
-        ))
+        findings.append(
+            _finding(
+                module_id="dns_authoritative",
+                finding_id="dns_nsec3_param",
+                severity=severity,
+                title_fr="NSEC3 observe : parametres captures",
+                title_en="NSEC3 observed: parameters captured",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.9,
+                    rtt_ms=rtt_total,
+                    raw=raw_sample,
+                    metadata={
+                        "iterations": iterations,
+                        "salt_hex": salt.hex(),
+                        "captured_hashes": captured_hashes[:16],
+                        "cracked_subdomains": cracked,
+                    },
+                ),
+                score=_SEVERITY_SCORE[severity],
+                remediation=_remediation(
+                    fr_expl="NSEC3 avec peu d'iterations ou noms communs est crackable hors ligne.",
+                    en_expl="NSEC3 with low iterations or common names is crackable offline.",
+                    fr_steps="Reduire les hotes exposes et suivre RFC 9276 (iterations proches de 0).",
+                    en_steps="Reduce exposed hosts and follow RFC 9276 (iterations close to 0).",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc9276",
+                ),
+            )
+        )
 
     return findings
 
@@ -852,7 +914,7 @@ def _parse_nsec3_record(
     pos = 5
     if pos + salt_len > len(rdata):
         return None
-    salt = rdata[pos:pos + salt_len]
+    salt = rdata[pos : pos + salt_len]
     pos += salt_len
     if pos >= len(rdata):
         return None
@@ -860,8 +922,9 @@ def _parse_nsec3_record(
     pos += 1
     if pos + hash_len > len(rdata):
         return None
-    next_hashed = rdata[pos:pos + hash_len]
+    next_hashed = rdata[pos : pos + hash_len]
     import base64
+
     next_b32hex = base64.b32encode(next_hashed).decode("ascii").rstrip("=").translate(_TO_B32HEX).lower()
     owner_label = ""
     if owner:
@@ -873,6 +936,7 @@ def _parse_nsec3_record(
 # ---------------------------------------------------------------------------
 # Probe 3 : DNSSEC delegation chain
 # ---------------------------------------------------------------------------
+
 
 async def probe_dnssec_delegation(
     resolver_ip: str,
@@ -944,61 +1008,65 @@ async def probe_dnssec_delegation(
     findings: list[Finding] = []
 
     if not matched:
-        findings.append(_finding(
-            module_id="dns_authoritative",
-            finding_id="dnssec_chain_broken",
-            severity="HIGH",
-            title_fr="Chaine DNSSEC rompue (lame delegation)",
-            title_en="DNSSEC chain broken (lame delegation)",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.9,
-                rtt_ms=(ds_resp.rtt_ms + dk_resp.rtt_ms),
-                raw=(ds_resp.data + dk_resp.data)[:512],
-                metadata={
-                    "ds_count": len(ds_records),
-                    "dnskey_count": len(dnskey_records),
-                    "ksk_present": ksk_present,
-                    "zsk_present": zsk_present,
-                },
-            ),
-            score=_SEVERITY_SCORE["HIGH"],
-            remediation=_remediation(
-                fr_expl="Aucun DS parent ne correspond a une KSK publiee; les validateurs vont bogus.",
-                en_expl="No parent DS matches a published KSK; validators will mark the zone bogus.",
-                fr_steps="Republier le DS correct chez le registrar et resigner la zone.",
-                en_steps="Republish the correct DS at the registrar and resign the zone.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc4035",
-            ),
-        ))
+        findings.append(
+            _finding(
+                module_id="dns_authoritative",
+                finding_id="dnssec_chain_broken",
+                severity="HIGH",
+                title_fr="Chaine DNSSEC rompue (lame delegation)",
+                title_en="DNSSEC chain broken (lame delegation)",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.9,
+                    rtt_ms=(ds_resp.rtt_ms + dk_resp.rtt_ms),
+                    raw=(ds_resp.data + dk_resp.data)[:512],
+                    metadata={
+                        "ds_count": len(ds_records),
+                        "dnskey_count": len(dnskey_records),
+                        "ksk_present": ksk_present,
+                        "zsk_present": zsk_present,
+                    },
+                ),
+                score=_SEVERITY_SCORE["HIGH"],
+                remediation=_remediation(
+                    fr_expl="Aucun DS parent ne correspond a une KSK publiee; les validateurs vont bogus.",
+                    en_expl="No parent DS matches a published KSK; validators will mark the zone bogus.",
+                    fr_steps="Republier le DS correct chez le registrar et resigner la zone.",
+                    en_steps="Republish the correct DS at the registrar and resign the zone.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc4035",
+                ),
+            )
+        )
 
     if not (ksk_present and zsk_present):
-        findings.append(_finding(
-            module_id="dns_authoritative",
-            finding_id="dnssec_role_missing",
-            severity="MEDIUM",
-            title_fr="DNSKEY: role KSK ou ZSK absent",
-            title_en="DNSKEY: KSK or ZSK role missing",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.85,
-                rtt_ms=dk_resp.rtt_ms,
-                raw=dk_resp.data,
-                metadata={
-                    "ksk_present": ksk_present,
-                    "zsk_present": zsk_present,
-                    "matched_tag": matched_tag,
-                },
-            ),
-            score=_SEVERITY_SCORE["MEDIUM"],
-            remediation=_remediation(
-                fr_expl="Separer KSK (SEP=1) et ZSK (SEP=0) reduit l'impact des rotations.",
-                en_expl="Splitting KSK (SEP=1) and ZSK (SEP=0) reduces rotation blast radius.",
-                fr_steps="Introduire une ZSK dediee et resigner la zone.",
-                en_steps="Introduce a dedicated ZSK and resign the zone.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc6781",
-            ),
-        ))
+        findings.append(
+            _finding(
+                module_id="dns_authoritative",
+                finding_id="dnssec_role_missing",
+                severity="MEDIUM",
+                title_fr="DNSKEY: role KSK ou ZSK absent",
+                title_en="DNSKEY: KSK or ZSK role missing",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.85,
+                    rtt_ms=dk_resp.rtt_ms,
+                    raw=dk_resp.data,
+                    metadata={
+                        "ksk_present": ksk_present,
+                        "zsk_present": zsk_present,
+                        "matched_tag": matched_tag,
+                    },
+                ),
+                score=_SEVERITY_SCORE["MEDIUM"],
+                remediation=_remediation(
+                    fr_expl="Separer KSK (SEP=1) et ZSK (SEP=0) reduit l'impact des rotations.",
+                    en_expl="Splitting KSK (SEP=1) and ZSK (SEP=0) reduces rotation blast radius.",
+                    fr_steps="Introduire une ZSK dediee et resigner la zone.",
+                    en_steps="Introduce a dedicated ZSK and resign the zone.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc6781",
+                ),
+            )
+        )
 
     return findings
 
@@ -1034,6 +1102,7 @@ def _ds_digest(zone: str, dnskey_rdata: bytes, digest_type: int) -> bytes | None
 # Probe 4 : open recursion / cache snoop
 # ---------------------------------------------------------------------------
 
+
 async def probe_open_resolver_snoop(
     nameserver_ip: str,
     aimd: AIMDController,
@@ -1058,60 +1127,64 @@ async def probe_open_resolver_snoop(
     if rec_resp is not None:
         parsed = parse_dns_response(rec_resp.data)
         if parsed.get("rcode") == 0 and parsed.get("answers"):
-            findings.append(_finding(
-                module_id="dns_authoritative",
-                finding_id="dns_open_recursion",
-                severity="CRITICAL",
-                title_fr="Recursion ouverte sur NS autoritaire",
-                title_en="Open recursion on authoritative NS",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.95,
-                    rtt_ms=rec_resp.rtt_ms,
-                    raw=rec_resp.data,
-                    metadata={
-                        "sentinel": sentinel_external,
-                        "answers": len(parsed.get("answers") or []),
-                    },
-                ),
-                score=_SEVERITY_SCORE["CRITICAL"],
-                remediation=_remediation(
-                    fr_expl="La recursion ouverte expose au DNS amplification et au cache poisoning.",
-                    en_expl="Open recursion enables DNS amplification and cache poisoning.",
-                    fr_steps="Desactiver la recursion sur les NS autoritaires (recursion no).",
-                    en_steps="Disable recursion on authoritative NS (recursion no).",
-                    doc_url="https://www.rfc-editor.org/rfc/rfc5358",
-                ),
-            ))
+            findings.append(
+                _finding(
+                    module_id="dns_authoritative",
+                    finding_id="dns_open_recursion",
+                    severity="CRITICAL",
+                    title_fr="Recursion ouverte sur NS autoritaire",
+                    title_en="Open recursion on authoritative NS",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.95,
+                        rtt_ms=rec_resp.rtt_ms,
+                        raw=rec_resp.data,
+                        metadata={
+                            "sentinel": sentinel_external,
+                            "answers": len(parsed.get("answers") or []),
+                        },
+                    ),
+                    score=_SEVERITY_SCORE["CRITICAL"],
+                    remediation=_remediation(
+                        fr_expl="La recursion ouverte expose au DNS amplification et au cache poisoning.",
+                        en_expl="Open recursion enables DNS amplification and cache poisoning.",
+                        fr_steps="Desactiver la recursion sur les NS autoritaires (recursion no).",
+                        en_steps="Disable recursion on authoritative NS (recursion no).",
+                        doc_url="https://www.rfc-editor.org/rfc/rfc5358",
+                    ),
+                )
+            )
 
     if snoop_resp is not None:
         parsed = parse_dns_response(snoop_resp.data)
         if parsed.get("rcode") == 0 and parsed.get("answers"):
-            findings.append(_finding(
-                module_id="dns_authoritative",
-                finding_id="dns_cache_snoop",
-                severity="MEDIUM",
-                title_fr="Cache snoop revele l'usage d'ecosysteme tiers",
-                title_en="Cache snoop leaks third-party ecosystem usage",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.85,
-                    rtt_ms=snoop_resp.rtt_ms,
-                    raw=snoop_resp.data,
-                    metadata={
-                        "sentinel": cache_sentinel,
-                        "answers": len(parsed.get("answers") or []),
-                    },
-                ),
-                score=_SEVERITY_SCORE["MEDIUM"],
-                remediation=_remediation(
-                    fr_expl="Les requetes non recursives revelent le contenu du cache resolveur.",
-                    en_expl="Non-recursive queries disclose resolver cache contents.",
-                    fr_steps="Restreindre l'acces du resolveur aux clients internes uniquement.",
-                    en_steps="Restrict resolver access to internal clients only.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc5452",
-                ),
-            ))
+            findings.append(
+                _finding(
+                    module_id="dns_authoritative",
+                    finding_id="dns_cache_snoop",
+                    severity="MEDIUM",
+                    title_fr="Cache snoop revele l'usage d'ecosysteme tiers",
+                    title_en="Cache snoop leaks third-party ecosystem usage",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.85,
+                        rtt_ms=snoop_resp.rtt_ms,
+                        raw=snoop_resp.data,
+                        metadata={
+                            "sentinel": cache_sentinel,
+                            "answers": len(parsed.get("answers") or []),
+                        },
+                    ),
+                    score=_SEVERITY_SCORE["MEDIUM"],
+                    remediation=_remediation(
+                        fr_expl="Les requetes non recursives revelent le contenu du cache resolveur.",
+                        en_expl="Non-recursive queries disclose resolver cache contents.",
+                        fr_steps="Restreindre l'acces du resolveur aux clients internes uniquement.",
+                        en_steps="Restrict resolver access to internal clients only.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc5452",
+                    ),
+                )
+            )
 
     return findings
 
@@ -1123,7 +1196,10 @@ def _build_query(qname: str, qtype: int, txid: int, rd: bool = True) -> bytes:
         ">HHHHHH",
         txid & 0xFFFF,
         flags,
-        1, 0, 0, 0,
+        1,
+        0,
+        0,
+        0,
     )
     body = encode_dns_name(qname) + struct.pack(">HH", qtype & 0xFFFF, _CLASS_IN)
     return header + body
@@ -1132,6 +1208,7 @@ def _build_query(qname: str, qtype: int, txid: int, rd: bool = True) -> bytes:
 # ---------------------------------------------------------------------------
 # Probe 5 : SVCB / HTTPS discovery
 # ---------------------------------------------------------------------------
+
 
 async def probe_svcb_https(
     resolver_ip: str,
@@ -1179,61 +1256,65 @@ async def probe_svcb_https(
                 disagree = True
 
             if disagree:
-                findings.append(_finding(
-                    module_id="dns_authoritative",
-                    finding_id=f"dns_{label.lower()}_hint_mismatch",
-                    severity="LOW",
-                    title_fr=f"{label}: ipv4hint/ipv6hint diverge des A/AAAA observes",
-                    title_en=f"{label}: ipv4hint/ipv6hint disagree with observed A/AAAA",
-                    evidence=_make_evidence(
-                        kind=EvidenceKind.OBSERVED,
-                        confidence=0.75,
-                        rtt_ms=resp.rtt_ms,
-                        raw=resp.data,
-                        metadata={
-                            "alpn": alpn,
-                            "ipv4_hints": ipv4_hints,
-                            "ipv6_hints": ipv6_hints,
-                            "known_ipv4": sorted(known4),
-                            "known_ipv6": sorted(known6),
-                        },
-                    ),
-                    score=-3,
-                    remediation=_remediation(
-                        fr_expl=f"Les hints {label} ne pointent pas vers l'infra observee.",
-                        en_expl=f"{label} hints do not point to observed infrastructure.",
-                        fr_steps="Realigner les hints avec les enregistrements A/AAAA actuels.",
-                        en_steps="Realign hints with the current A/AAAA records.",
-                        doc_url="https://datatracker.ietf.org/doc/html/rfc9460",
-                    ),
-                ))
+                findings.append(
+                    _finding(
+                        module_id="dns_authoritative",
+                        finding_id=f"dns_{label.lower()}_hint_mismatch",
+                        severity="LOW",
+                        title_fr=f"{label}: ipv4hint/ipv6hint diverge des A/AAAA observes",
+                        title_en=f"{label}: ipv4hint/ipv6hint disagree with observed A/AAAA",
+                        evidence=_make_evidence(
+                            kind=EvidenceKind.OBSERVED,
+                            confidence=0.75,
+                            rtt_ms=resp.rtt_ms,
+                            raw=resp.data,
+                            metadata={
+                                "alpn": alpn,
+                                "ipv4_hints": ipv4_hints,
+                                "ipv6_hints": ipv6_hints,
+                                "known_ipv4": sorted(known4),
+                                "known_ipv6": sorted(known6),
+                            },
+                        ),
+                        score=-3,
+                        remediation=_remediation(
+                            fr_expl=f"Les hints {label} ne pointent pas vers l'infra observee.",
+                            en_expl=f"{label} hints do not point to observed infrastructure.",
+                            fr_steps="Realigner les hints avec les enregistrements A/AAAA actuels.",
+                            en_steps="Realign hints with the current A/AAAA records.",
+                            doc_url="https://datatracker.ietf.org/doc/html/rfc9460",
+                        ),
+                    )
+                )
 
             if ech:
-                findings.append(_finding(
-                    module_id="dns_authoritative",
-                    finding_id=f"dns_{label.lower()}_ech_published",
-                    severity="INFO",
-                    title_fr=f"{label}: ECHConfig publie dans les parametres",
-                    title_en=f"{label}: ECHConfig published in parameters",
-                    evidence=_make_evidence(
-                        kind=EvidenceKind.OBSERVED,
-                        confidence=0.9,
-                        rtt_ms=resp.rtt_ms,
-                        raw=resp.data,
-                        metadata={
-                            "alpn": alpn,
-                            "ech_bytes": len(ech),
-                        },
-                    ),
-                    score=0,
-                    remediation=_remediation(
-                        fr_expl="ECH chiffre le SNI; verifier la rotation des cles publiques.",
-                        en_expl="ECH encrypts SNI; verify public key rotation hygiene.",
-                        fr_steps="Automatiser la rotation ECHConfig et surveiller la coherence.",
-                        en_steps="Automate ECHConfig rotation and monitor consistency.",
-                        doc_url="https://datatracker.ietf.org/doc/html/draft-ietf-tls-esni",
-                    ),
-                ))
+                findings.append(
+                    _finding(
+                        module_id="dns_authoritative",
+                        finding_id=f"dns_{label.lower()}_ech_published",
+                        severity="INFO",
+                        title_fr=f"{label}: ECHConfig publie dans les parametres",
+                        title_en=f"{label}: ECHConfig published in parameters",
+                        evidence=_make_evidence(
+                            kind=EvidenceKind.OBSERVED,
+                            confidence=0.9,
+                            rtt_ms=resp.rtt_ms,
+                            raw=resp.data,
+                            metadata={
+                                "alpn": alpn,
+                                "ech_bytes": len(ech),
+                            },
+                        ),
+                        score=0,
+                        remediation=_remediation(
+                            fr_expl="ECH chiffre le SNI; verifier la rotation des cles publiques.",
+                            en_expl="ECH encrypts SNI; verify public key rotation hygiene.",
+                            fr_steps="Automatiser la rotation ECHConfig et surveiller la coherence.",
+                            en_steps="Automate ECHConfig rotation and monitor consistency.",
+                            doc_url="https://datatracker.ietf.org/doc/html/draft-ietf-tls-esni",
+                        ),
+                    )
+                )
 
     return findings
 
@@ -1252,11 +1333,11 @@ def _parse_svcb_rdata(rdata: bytes) -> dict[str, Any] | None:
         return None
     params: dict[str, Any] = {"priority": priority, "target": target_name}
     while pos + 4 <= len(rdata):
-        key, length = struct.unpack(">HH", rdata[pos:pos + 4])
+        key, length = struct.unpack(">HH", rdata[pos : pos + 4])
         pos += 4
         if pos + length > len(rdata):
             break
-        value = rdata[pos:pos + length]
+        value = rdata[pos : pos + length]
         pos += length
         if key == 1:  # alpn
             alpns: list[str] = []
@@ -1267,7 +1348,7 @@ def _parse_svcb_rdata(rdata: bytes) -> dict[str, Any] | None:
                 if sub + ln > len(value):
                     break
                 try:
-                    alpns.append(value[sub:sub + ln].decode("ascii"))
+                    alpns.append(value[sub : sub + ln].decode("ascii"))
                 except UnicodeDecodeError:
                     pass
                 sub += ln
@@ -1276,13 +1357,13 @@ def _parse_svcb_rdata(rdata: bytes) -> dict[str, Any] | None:
             hints: list[str] = []
             for i in range(0, len(value), 4):
                 if i + 4 <= len(value):
-                    hints.append(socket.inet_ntop(socket.AF_INET, value[i:i + 4]))
+                    hints.append(socket.inet_ntop(socket.AF_INET, value[i : i + 4]))
             params["ipv4hint"] = hints
         elif key == 6:  # ipv6hint
             hints6: list[str] = []
             for i in range(0, len(value), 16):
                 if i + 16 <= len(value):
-                    hints6.append(socket.inet_ntop(socket.AF_INET6, value[i:i + 16]))
+                    hints6.append(socket.inet_ntop(socket.AF_INET6, value[i : i + 16]))
             params["ipv6hint"] = hints6
         elif key == 5:  # ech
             params["ech"] = value

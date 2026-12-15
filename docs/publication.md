@@ -12,7 +12,7 @@ plus de 100 Mo, et leur place est la page Releases.
    [README](../README.md), [Installation](installation.md), [Développement](developpement.md). Des tests
    vérifient le badge et les noms des livrables.
 3. Écrire les notes de version dans `docs/releases/<version>.md` : elles deviennent le texte de la release.
-   Partir de [docs/releases/1.0.0.md](releases/1.0.0.md).
+   Partir de [docs/releases/1.1.0.md](releases/1.1.0.md).
 4. Compléter le [CHANGELOG](../CHANGELOG.md) (section datée de la nouvelle version, liens en bas du fichier).
 5. Régénérer le verrou des dépendances de construction : `python packaging/build.py --lock` (exige `uv`).
 
@@ -28,8 +28,8 @@ plus de 100 Mo, et leur place est la page Releases.
 ## 3. Taguer
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.1.0
+git push origin v1.1.0
 ```
 
 ## 4. Ce que fait le workflow

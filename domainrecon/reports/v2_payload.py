@@ -7,6 +7,7 @@ Pur stdlib. Deterministe : aucune lecture d'horloge, aucun time.time_ns ici.
 Le caller injecte scanned_at_iso ou le laisse vide. Fail closed : entrees
 malformees produisent une charge utile vide mais structuree.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
@@ -57,14 +58,13 @@ _SEVERITY_RANK: dict[str, int] = {
 
 
 # Severites admises en entree. Toute valeur hors de ce set retombe sur INFO.
-_VALID_SEVERITIES: frozenset[str] = frozenset(
-    ("INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL")
-)
+_VALID_SEVERITIES: frozenset[str] = frozenset(("INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"))
 
 
 # ---------------------------------------------------------------------------
 # Dataclass : charge utile serialisable
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class V2ReportPayload:
@@ -86,6 +86,7 @@ class V2ReportPayload:
 # ---------------------------------------------------------------------------
 # Helpers internes
 # ---------------------------------------------------------------------------
+
 
 def _as_dict(value: Any) -> dict[str, Any]:
     """Retourne un dict si value en est un, sinon un dict vide."""
@@ -161,15 +162,9 @@ def _finding_to_payload_dict(
 
     # Remediation : objet RemediationSpec OU dict deja aplati.
     remediation_src = _get_attr_or_key(finding, "remediation")
-    explanation_fr, explanation_en = _bilingual_pair(
-        _get_attr_or_key(remediation_src, "explanation")
-    )
-    steps_fr, steps_en = _bilingual_pair(
-        _get_attr_or_key(remediation_src, "steps")
-    )
-    config_snippet = str(
-        _get_attr_or_key(remediation_src, "config_snippet", "") or ""
-    )
+    explanation_fr, explanation_en = _bilingual_pair(_get_attr_or_key(remediation_src, "explanation"))
+    steps_fr, steps_en = _bilingual_pair(_get_attr_or_key(remediation_src, "steps"))
+    config_snippet = str(_get_attr_or_key(remediation_src, "config_snippet", "") or "")
     doc_url = str(_get_attr_or_key(remediation_src, "doc_url", "") or "")
 
     # score_impact : negatif attendu, mais on tolere toute valeur numerique.
@@ -270,6 +265,7 @@ def _resolve_stealth_ceiling(scan_result: Mapping[str, Any]) -> str:
 # Constructeur principal
 # ---------------------------------------------------------------------------
 
+
 def build_v2_payload(
     scan_result: Mapping[str, Any],
     lang: str = "fr",
@@ -334,9 +330,7 @@ def build_v2_payload(
             score = None
             grade = "N/A"
 
-    worst = _worst_severity(
-        entry for entries in findings_by_family.values() for entry in entries
-    )
+    worst = _worst_severity(entry for entries in findings_by_family.values() for entry in entries)
 
     # Enrichissement par famille : severity_counts + finding_count, meles au
     # bloc per_family de scoring quand present.
@@ -356,11 +350,7 @@ def build_v2_payload(
         }
         enriched_per_family[family] = merged
 
-    unmeasured = [
-        family
-        for family in FAMILY_WEIGHT
-        if family not in measured
-    ]
+    unmeasured = [family for family in FAMILY_WEIGHT if family not in measured]
 
     # Agrege un budget stable. Les cles d'origine sont conservees, et on
     # ajoute un drapeau 'resolved_callables' deja fourni par run_v2_dag.
@@ -398,6 +388,7 @@ def build_v2_payload(
 # ---------------------------------------------------------------------------
 # Helper d'entete de rapport
 # ---------------------------------------------------------------------------
+
 
 def summarize_report_header(
     payload: Mapping[str, Any],

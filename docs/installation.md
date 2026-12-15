@@ -11,10 +11,10 @@ avec le fichier `SHA256SUMS` et une attestation de provenance pour chacun.
 
 | Système | Fichier | Usage |
 |---|---|---|
-| Windows 10 / 11 (64 bits) | `DomainRecon-1.0.0-setup.exe` | Installeur, sans droits d'administrateur. Pour un poste de travail durable. |
-| Windows 10 / 11 (64 bits) | `DomainRecon-1.0.0-portable.exe` | Un seul fichier, rien à installer. S'ouvre d'un double-clic. |
-| Windows 10 / 11 (64 bits) | `DomainRecon-1.0.0-portable-win64.zip` | Dossier à extraire (clé USB comprise), ouverture dans le navigateur. |
-| Ubuntu 22.04+ / Debian 12+ (amd64) | `domainrecon_1.0.0_amd64.deb` | Paquet installé par `apt`. |
+| Windows 10 / 11 (64 bits) | `DomainRecon-1.1.0-setup.exe` | Installeur, sans droits d'administrateur. Pour un poste de travail durable. |
+| Windows 10 / 11 (64 bits) | `DomainRecon-1.1.0-portable.exe` | Un seul fichier, rien à installer. S'ouvre d'un double-clic. |
+| Windows 10 / 11 (64 bits) | `DomainRecon-1.1.0-portable-win64.zip` | Dossier à extraire (clé USB comprise), ouverture dans le navigateur. |
+| Ubuntu 22.04+ / Debian 12+ (amd64) | `domainrecon_1.1.0_amd64.deb` | Paquet installé par `apt`. |
 
 Tailles indicatives : installeur environ 126 Mo, zip portable environ 189 Mo, dossier installé environ 431 Mo.
 
@@ -25,7 +25,7 @@ Comparez l'empreinte du fichier à la ligne correspondante de `SHA256SUMS`.
 Windows (PowerShell) :
 
 ```powershell
-Get-FileHash .\DomainRecon-1.0.0-setup.exe -Algorithm SHA256
+Get-FileHash .\DomainRecon-1.1.0-setup.exe -Algorithm SHA256
 ```
 
 Linux, dans le dossier qui contient les fichiers téléchargés et `SHA256SUMS` :
@@ -38,7 +38,7 @@ Avec la [CLI GitHub](https://cli.github.com/), l'attestation de provenance prouv
 par le workflow de publication du dépôt :
 
 ```bash
-gh attestation verify DomainRecon-1.0.0-setup.exe --repo w4ll-i/DomainRecon
+gh attestation verify DomainRecon-1.1.0-setup.exe --repo w4ll-i/DomainRecon
 ```
 
 ## Avertissement SmartScreen
@@ -50,7 +50,7 @@ est le même pour l'installeur et pour les deux versions portables.
 
 ## Windows : installeur
 
-1. Lancez `DomainRecon-1.0.0-setup.exe`. L'installation se fait pour votre compte, sans droits
+1. Lancez `DomainRecon-1.1.0-setup.exe`. L'installation se fait pour votre compte, sans droits
    d'administrateur, dans `%LOCALAPPDATA%\Programs\DomainRecon`.
 2. Ouvrez **DomainRecon** depuis le menu Démarrer (raccourci sur le Bureau en option). L'application
    s'ouvre dans sa propre fenêtre, avec le moteur WebView2 présent sur Windows 10 et 11. Si WebView2
@@ -60,7 +60,7 @@ est le même pour l'installeur et pour les deux versions portables.
 
 ## Windows : portable en un seul fichier
 
-1. Placez `DomainRecon-1.0.0-portable.exe` où vous voulez, clé USB comprise.
+1. Placez `DomainRecon-1.1.0-portable.exe` où vous voulez, clé USB comprise.
 2. Double-cliquez dessus : rien n'est installé. L'application s'ouvre dans sa propre fenêtre (repli dans le
    navigateur si WebView2 manque).
 3. Les données sont écrites dans un dossier `DomainRecon-data` créé à côté du `.exe`, et nulle part
@@ -71,7 +71,7 @@ Python, l'interface et Chromium dans un dossier temporaire avant de s'ouvrir.
 
 ## Windows : portable (zip)
 
-1. Extrayez `DomainRecon-1.0.0-portable-win64.zip` où vous voulez.
+1. Extrayez `DomainRecon-1.1.0-portable-win64.zip` où vous voulez.
 2. Double-cliquez sur `Lancer DomainRecon.bat` : une console affiche l'adresse locale, puis l'interface
    s'ouvre dans votre navigateur. Fermez la console pour arrêter DomainRecon.
 3. Les données sont écrites dans le dossier `data\` à côté de l'exécutable : le fichier `portable.flag`
@@ -80,7 +80,7 @@ Python, l'interface et Chromium dans un dossier temporaire avant de s'ouvrir.
 ## Linux : paquet .deb
 
 ```bash
-sudo apt install ./domainrecon_1.0.0_amd64.deb
+sudo apt install ./domainrecon_1.1.0_amd64.deb
 ```
 
 - `apt` installe aussi les bibliothèques dont Chromium a besoin. Le paquet est construit sur Ubuntu 22.04 :

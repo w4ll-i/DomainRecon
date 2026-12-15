@@ -1,4 +1,5 @@
 """Tests du module de signature Ed25519 des manifests de mise a jour."""
+
 from __future__ import annotations
 
 import asyncio
@@ -93,9 +94,7 @@ def test_require_signature_env_toggle(monkeypatch):
     async def _stub_fetcher(url: str, timeout: float) -> bytes:
         return raw
 
-    result = asyncio.run(
-        manifest_mod.fetch_manifest(url="https://x", client=_stub_fetcher)
-    )
+    result = asyncio.run(manifest_mod.fetch_manifest(url="https://x", client=_stub_fetcher))
     assert result is None
     assert manifest_mod._SIGNATURE_CHECK_PERFORMED is True
 
@@ -110,9 +109,7 @@ def test_require_signature_off_by_default(monkeypatch):
     async def _stub_fetcher(url: str, timeout: float) -> bytes:
         return raw
 
-    result = asyncio.run(
-        manifest_mod.fetch_manifest(url="https://x", client=_stub_fetcher)
-    )
+    result = asyncio.run(manifest_mod.fetch_manifest(url="https://x", client=_stub_fetcher))
     assert result is not None
     assert result.version == "2.1.0"
     assert manifest_mod._SIGNATURE_CHECK_PERFORMED is False

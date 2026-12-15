@@ -25,7 +25,7 @@ def _section(name: str) -> str:
 
 
 def test_version_unique():
-    assert domainrecon.__version__ == "1.0.0"
+    assert domainrecon.__version__ == "1.1.0"
     version = re.search(r'^version = "([^"]+)"', _section("project"), re.M)
     assert version and version.group(1) == domainrecon.__version__
 

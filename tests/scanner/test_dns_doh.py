@@ -261,6 +261,4 @@ def test_dnsquerier_doh_fallback_on_udp_timeout(monkeypatch, caplog) -> None:
     rendered = result.answers[0].to_text()
     assert "198.51.100.7" in rendered
     # Trace de la bascule : message explicite "fallback DoH".
-    assert any("fallback DoH" in record.getMessage() for record in caplog.records), (
-        "aucun log de bascule DoH"
-    )
+    assert any("fallback DoH" in record.getMessage() for record in caplog.records), "aucun log de bascule DoH"

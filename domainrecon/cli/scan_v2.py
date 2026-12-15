@@ -86,6 +86,7 @@ def register(subparsers) -> None:
 # Resolution DNS best-effort via socket. Fail closed : liste vide si echec.
 # ---------------------------------------------------------------------------
 
+
 def _resolve_addresses(domain: str) -> list[str]:
     """Resout les adresses A/AAAA de `domain` ; liste vide si impossible.
 
@@ -116,6 +117,7 @@ def _resolve_addresses(domain: str) -> list[str]:
 # ---------------------------------------------------------------------------
 # Mise en forme texte du resultat v2
 # ---------------------------------------------------------------------------
+
 
 def _format_text(result: dict[str, Any], stealth: str) -> str:
     """Rapport texte lisible : budget, severites, familles, findings non INFO."""
@@ -164,9 +166,7 @@ def _format_text(result: dict[str, Any], stealth: str) -> str:
         # Tri du plus grave au plus faible ; ordre stable pour les ex aequo.
         order_index = {sev: idx for idx, sev in enumerate(_SEVERITY_ORDER)}
         non_info.sort(
-            key=lambda f: order_index.get(
-                str(f.get("severity") or "INFO").upper(), len(_SEVERITY_ORDER)
-            )
+            key=lambda f: order_index.get(str(f.get("severity") or "INFO").upper(), len(_SEVERITY_ORDER))
         )
         for finding in non_info:
             sev = str(finding.get("severity") or "INFO").upper()
@@ -183,6 +183,7 @@ def _format_text(result: dict[str, Any], stealth: str) -> str:
 # ---------------------------------------------------------------------------
 # Point d'entree de la sous-commande
 # ---------------------------------------------------------------------------
+
 
 def run(args: argparse.Namespace) -> int:
     """Execute `domainrecon scan-v2 <domaine>` et renvoie le code de sortie."""
@@ -234,7 +235,9 @@ def run(args: argparse.Namespace) -> int:
                 registry = filtered
             # DAGScheduler accepte un dict de callables vide : estimate_budget
             # n'appelle que gated_subset(ceiling) sur ses specs.
-            scheduler = DAGScheduler(registry, _build_dry_engine_ctx(args.domain, addresses, stealth_level, args.seed), {})
+            scheduler = DAGScheduler(
+                registry, _build_dry_engine_ctx(args.domain, addresses, stealth_level, args.seed), {}
+            )
             budget = estimate_budget(scheduler, stealth_level)
         except Exception as exc:
             print(f"[!] {type(exc).__name__}: {exc}", file=sys.stderr)
@@ -298,6 +301,7 @@ def run(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 # Contexte moteur minimal pour le dry-run (pas d'IO : calibre_baseline evite)
 # ---------------------------------------------------------------------------
+
 
 def _build_dry_engine_ctx(domain: str, addresses: list[str], stealth_level: Any, seed: int) -> Any:
     """Contexte moteur statique pour l'estimation : pas d'await, pas d'IO."""

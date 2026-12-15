@@ -29,6 +29,7 @@ from domainrecon.engine.scoring import (
 # Helpers : fabrication de findings de test, deterministes
 # ---------------------------------------------------------------------------
 
+
 def _make_remediation() -> RemediationSpec:
     return RemediationSpec(
         explanation=BilingualText("", ""),
@@ -69,6 +70,7 @@ def _make_finding(
 # 1. Seuils de grade
 # ---------------------------------------------------------------------------
 
+
 def test_grade_from_score_boundaries():
     # A >= 90, B >= 75, C >= 60, D >= 40, F sinon ; clamp dans [0, 100].
     assert grade_from_score(90) == "A"
@@ -88,6 +90,7 @@ def test_grade_from_score_boundaries():
 # ---------------------------------------------------------------------------
 # 2. Impacts par defaut par severite
 # ---------------------------------------------------------------------------
+
 
 def test_severity_default_impact_ordering():
     assert SEVERITY_IMPACT["INFO"] == 0
@@ -111,6 +114,7 @@ def test_severity_default_impact_ordering():
 # 3. Poids des familles
 # ---------------------------------------------------------------------------
 
+
 def test_family_weight_sums_to_one():
     total = sum(FAMILY_WEIGHT.values())
     assert abs(total - 1.00) < 1e-9
@@ -119,6 +123,7 @@ def test_family_weight_sums_to_one():
 # ---------------------------------------------------------------------------
 # 4. Famille mesuree sans finding
 # ---------------------------------------------------------------------------
+
 
 def test_per_family_score_empty_but_measured():
     result = per_family_score("network", [], measured_families={"network"})
@@ -131,6 +136,7 @@ def test_per_family_score_empty_but_measured():
 # 5. Famille non mesuree
 # ---------------------------------------------------------------------------
 
+
 def test_per_family_score_not_measured():
     result = per_family_score("network", [], measured_families=set())
     assert result["score"] is None
@@ -141,6 +147,7 @@ def test_per_family_score_not_measured():
 # ---------------------------------------------------------------------------
 # 6. Famille avec findings melanges
 # ---------------------------------------------------------------------------
+
 
 def test_per_family_score_with_findings():
     findings = [
@@ -157,6 +164,7 @@ def test_per_family_score_with_findings():
 # ---------------------------------------------------------------------------
 # 7. Global : une seule famille mesuree
 # ---------------------------------------------------------------------------
+
 
 def test_compute_global_score_single_family_measured():
     per_family = {family: {"score": None, "grade": "N/A", "measured": False} for family in FAMILY_WEIGHT}
@@ -175,11 +183,9 @@ def test_compute_global_score_single_family_measured():
 # 8. Global : toutes les familles mesurees a 100
 # ---------------------------------------------------------------------------
 
+
 def test_compute_global_score_all_measured_perfect():
-    per_family = {
-        family: {"score": 100, "grade": "A", "measured": True}
-        for family in FAMILY_WEIGHT
-    }
+    per_family = {family: {"score": 100, "grade": "A", "measured": True} for family in FAMILY_WEIGHT}
     result = compute_global_score(per_family)
     assert result["score"] == 100
     assert result["grade"] == "A"
@@ -189,6 +195,7 @@ def test_compute_global_score_all_measured_perfect():
 # ---------------------------------------------------------------------------
 # 9. Pipeline complet
 # ---------------------------------------------------------------------------
+
 
 def test_compute_v2_scoring_end_to_end():
     findings_by_family = {
@@ -222,6 +229,7 @@ def test_compute_v2_scoring_end_to_end():
 # 10. Fusion equilibree avec le legacy
 # ---------------------------------------------------------------------------
 
+
 def test_blend_with_legacy_balanced():
     legacy = {"score": 80, "grade": "B"}
     v2 = {"global": {"score": 60, "grade": "C"}}
@@ -235,6 +243,7 @@ def test_blend_with_legacy_balanced():
 # 11. Fusion : v2 absent
 # ---------------------------------------------------------------------------
 
+
 def test_blend_with_legacy_v2_missing():
     legacy = {"score": 80, "grade": "B"}
     v2 = {"global": {"score": None, "grade": "N/A"}}
@@ -247,6 +256,7 @@ def test_blend_with_legacy_v2_missing():
 # ---------------------------------------------------------------------------
 # 12. Resume de findings : tri par severite
 # ---------------------------------------------------------------------------
+
 
 def test_summarize_findings_for_report_sorts_by_severity():
     low = _make_finding("m1", "0001", "LOW", -1)

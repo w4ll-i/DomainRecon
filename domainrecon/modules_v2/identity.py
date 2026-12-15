@@ -5,6 +5,7 @@ teste leur comportement DNS + TLS + DOM, et compare la vue DNS depuis
 plusieurs resolveurs geo-disperses. Pur asyncio, stealth-aware,
 fail-closed sur erreur reseau ou socket.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -24,9 +25,7 @@ from cryptography.x509.oid import ExtensionOID, NameOID
 try:
     import idna  # noqa: F401
 except ImportError as exc:  # pragma: no cover
-    raise ImportError(
-        "le module 'idna' est requis par identity.py (voir pyproject.toml)"
-    ) from exc
+    raise ImportError("le module 'idna' est requis par identity.py (voir pyproject.toml)") from exc
 
 try:
     import dns.asyncresolver
@@ -34,9 +33,7 @@ try:
     import dns.rdatatype
     import dns.resolver
 except ImportError as exc:  # pragma: no cover
-    raise ImportError(
-        "le module 'dnspython' est requis par identity.py (voir pyproject.toml)"
-    ) from exc
+    raise ImportError("le module 'dnspython' est requis par identity.py (voir pyproject.toml)") from exc
 
 from domainrecon.engine.core import (
     AIMDController,
@@ -61,9 +58,7 @@ _LE_FRESHNESS_WINDOW_S = 7 * 24 * 3600
 
 # Caracteres DNS valides pour un label (RFC 1035, hyphenation permise sauf aux bornes).
 _DNS_LABEL_CHARS: frozenset[int] = frozenset(
-    list(range(ord("a"), ord("z") + 1))
-    + list(range(ord("0"), ord("9") + 1))
-    + [ord("-")]
+    list(range(ord("a"), ord("z") + 1)) + list(range(ord("0"), ord("9") + 1)) + [ord("-")]
 )
 
 
@@ -114,26 +109,49 @@ HOMOGLYPH_TABLE: dict[str, list[str]] = {
 
 # Clavier QWERTY : voisins immediats, utilise pour les typos adjacents.
 _QWERTY_NEIGHBORS: dict[str, str] = {
-    "q": "wa",     "w": "qesa",   "e": "wrsd",   "r": "etdf",
-    "t": "ryfg",   "y": "tugh",   "u": "yihj",   "i": "uojk",
-    "o": "ipkl",   "p": "ol",
-    "a": "qwsz",   "s": "awedxz", "d": "serfcx", "f": "drtgvc",
-    "g": "ftyhbv", "h": "gyujnb", "j": "huiknm", "k": "jiolm",
+    "q": "wa",
+    "w": "qesa",
+    "e": "wrsd",
+    "r": "etdf",
+    "t": "ryfg",
+    "y": "tugh",
+    "u": "yihj",
+    "i": "uojk",
+    "o": "ipkl",
+    "p": "ol",
+    "a": "qwsz",
+    "s": "awedxz",
+    "d": "serfcx",
+    "f": "drtgvc",
+    "g": "ftyhbv",
+    "h": "gyujnb",
+    "j": "huiknm",
+    "k": "jiolm",
     "l": "kop",
-    "z": "asx",    "x": "zsdc",   "c": "xdfv",   "v": "cfgb",
-    "b": "vghn",   "n": "bhjm",   "m": "njk",
+    "z": "asx",
+    "x": "zsdc",
+    "c": "xdfv",
+    "v": "cfgb",
+    "b": "vghn",
+    "n": "bhjm",
+    "m": "njk",
 }
 
 
 # Severite -> impact de score, memes conventions que dns_authoritative.
 _SEVERITY_SCORE: dict[str, int] = {
-    "INFO": 0, "LOW": -1, "MEDIUM": -3, "HIGH": -4, "CRITICAL": -8,
+    "INFO": 0,
+    "LOW": -1,
+    "MEDIUM": -3,
+    "HIGH": -4,
+    "CRITICAL": -8,
 }
 
 
 # ---------------------------------------------------------------------------
 # Decomposition du domaine
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class _Decomposed:
@@ -170,6 +188,7 @@ def _reassemble(decomp: _Decomposed, new_base: str) -> str:
 # ---------------------------------------------------------------------------
 # Generators : bitsquats, homoglyphs, typos
 # ---------------------------------------------------------------------------
+
 
 def generate_bitsquats(domain: str) -> set[str]:
     """Flip single bits in each ASCII byte of the base label.
@@ -225,7 +244,7 @@ def generate_homoglyphs(domain: str, max_variants: int = _HOMOGLYPH_LIMIT_DEFAUL
         for sub in confusables:
             if len(out) >= max_variants:
                 return out
-            mutated_base = base[:i] + sub + base[i + 1:]
+            mutated_base = base[:i] + sub + base[i + 1 :]
             encoded = _encode_idna_fqdn(decomp, mutated_base)
             if encoded is not None and encoded != domain.lower():
                 out.add(encoded)
@@ -243,7 +262,7 @@ def generate_homoglyphs(domain: str, max_variants: int = _HOMOGLYPH_LIMIT_DEFAUL
                 for sub_j in glyphs_j[:2]:
                     if len(out) >= max_variants:
                         return out
-                    mutated_base = base[:i] + sub_i + base[i + 1:j] + sub_j + base[j + 1:]
+                    mutated_base = base[:i] + sub_i + base[i + 1 : j] + sub_j + base[j + 1 :]
                     encoded = _encode_idna_fqdn(decomp, mutated_base)
                     if encoded is not None and encoded != domain.lower():
                         out.add(encoded)
@@ -272,13 +291,13 @@ def generate_typos(domain: str) -> set[str]:
 
     # Omission : retrait d'un caractere.
     for i in range(length):
-        new_base = base[:i] + base[i + 1:]
+        new_base = base[:i] + base[i + 1 :]
         if new_base and _is_valid_label(new_base):
             out.add(_reassemble(decomp, new_base))
 
     # Insertion : doublement d'une lettre.
     for i in range(length):
-        new_base = base[:i + 1] + base[i] + base[i + 1:]
+        new_base = base[: i + 1] + base[i] + base[i + 1 :]
         if _is_valid_label(new_base) and len(new_base) <= 63:
             out.add(_reassemble(decomp, new_base))
 
@@ -286,7 +305,7 @@ def generate_typos(domain: str) -> set[str]:
     for i in range(length - 1):
         if base[i] == base[i + 1]:
             continue
-        swapped = base[:i] + base[i + 1] + base[i] + base[i + 2:]
+        swapped = base[:i] + base[i + 1] + base[i] + base[i + 2 :]
         if _is_valid_label(swapped):
             out.add(_reassemble(decomp, swapped))
 
@@ -294,7 +313,7 @@ def generate_typos(domain: str) -> set[str]:
     for i, ch in enumerate(base):
         neighbors = _QWERTY_NEIGHBORS.get(ch, "")
         for neighbor in neighbors:
-            mutated = base[:i] + neighbor + base[i + 1:]
+            mutated = base[:i] + neighbor + base[i + 1 :]
             if _is_valid_label(mutated):
                 out.add(_reassemble(decomp, mutated))
 
@@ -317,6 +336,7 @@ def _is_valid_label(label: str) -> bool:
 # ---------------------------------------------------------------------------
 # Helpers reseau asynchrones
 # ---------------------------------------------------------------------------
+
 
 async def _resolve_rdata(
     resolver: dns.asyncresolver.Resolver,
@@ -491,7 +511,9 @@ _RE_CLASS_ATTR = re.compile(rb"""class\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
 
 def _extract_scripts(html: bytes) -> set[str]:
     """Set des src de script du document, normalises en minuscules."""
-    return {m.group(1).decode("utf-8", errors="replace").lower() for m in _RE_SCRIPT_SRC.finditer(html or b"")}
+    return {
+        m.group(1).decode("utf-8", errors="replace").lower() for m in _RE_SCRIPT_SRC.finditer(html or b"")
+    }
 
 
 def _extract_links(html: bytes) -> set[str]:
@@ -538,9 +560,12 @@ def _clone_score(target_html: bytes, candidate_html: bytes) -> tuple[float, dict
 # Remediation et finding helpers
 # ---------------------------------------------------------------------------
 
+
 def _remediation(
-    fr_expl: str, en_expl: str,
-    fr_steps: str, en_steps: str,
+    fr_expl: str,
+    en_expl: str,
+    fr_steps: str,
+    en_steps: str,
     snippet: str = "",
     doc_url: str = "https://datatracker.ietf.org/doc/html/rfc5890",
 ) -> RemediationSpec:
@@ -602,6 +627,7 @@ def _stealth_blocks(stealth: StealthLevel) -> bool:
 # Agregation des candidats
 # ---------------------------------------------------------------------------
 
+
 def _candidate_set(target_domain: str, limit: int = _CANDIDATE_LIMIT) -> list[str]:
     """Combine bitsquats + homoglyphs + typos, deduplique, tronque."""
     seen: set[str] = set()
@@ -624,6 +650,7 @@ def _candidate_set(target_domain: str, limit: int = _CANDIDATE_LIMIT) -> list[st
 # ---------------------------------------------------------------------------
 # Probe F2 : typosquat + clone IDN
 # ---------------------------------------------------------------------------
+
 
 async def probe_typosquat_clone_idn(
     target_domain: str,
@@ -725,33 +752,35 @@ async def _probe_single_candidate(
         aimd.on_throttle_or_drop()
 
     if mx_records:
-        findings.append(_finding(
-            finding_id=f"lookalike_mx_capable:{candidate}",
-            severity="MEDIUM",
-            title_fr=f"Lookalike avec capacite mail : {candidate}",
-            title_en=f"Lookalike with mail capability: {candidate}",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.85,
-                rtt_ms=0.0,
-                raw=("MX " + ",".join(mx_records[:4])).encode("utf-8", errors="replace"),
-                metadata={
-                    "candidate": candidate,
-                    "target": target_domain,
-                    "mx_records": mx_records[:8],
-                    "a_records": a_rdata[:8],
-                    "aaaa_records": aaaa_rdata[:8],
-                },
-            ),
-            score=_SEVERITY_SCORE["MEDIUM"],
-            remediation=_remediation(
-                fr_expl="Un lookalike dote de MX peut recevoir des mails d'hameconnage.",
-                en_expl="A lookalike with MX records can receive phishing emails.",
-                fr_steps="Enregistrer defensivement ou saisir le domaine; monitorer les MX.",
-                en_steps="Defensively register or seize the domain; monitor MX changes.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc5890",
-            ),
-        ))
+        findings.append(
+            _finding(
+                finding_id=f"lookalike_mx_capable:{candidate}",
+                severity="MEDIUM",
+                title_fr=f"Lookalike avec capacite mail : {candidate}",
+                title_en=f"Lookalike with mail capability: {candidate}",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.85,
+                    rtt_ms=0.0,
+                    raw=("MX " + ",".join(mx_records[:4])).encode("utf-8", errors="replace"),
+                    metadata={
+                        "candidate": candidate,
+                        "target": target_domain,
+                        "mx_records": mx_records[:8],
+                        "a_records": a_rdata[:8],
+                        "aaaa_records": aaaa_rdata[:8],
+                    },
+                ),
+                score=_SEVERITY_SCORE["MEDIUM"],
+                remediation=_remediation(
+                    fr_expl="Un lookalike dote de MX peut recevoir des mails d'hameconnage.",
+                    en_expl="A lookalike with MX records can receive phishing emails.",
+                    fr_steps="Enregistrer defensivement ou saisir le domaine; monitorer les MX.",
+                    en_steps="Defensively register or seize the domain; monitor MX changes.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc5890",
+                ),
+            )
+        )
 
     # HTTPS : fetch root + verifier TLS.
     await aimd.acquire(stealth)
@@ -778,70 +807,74 @@ async def _probe_single_candidate(
         status, cand_html = html_pair
         score, components = _clone_score(target_html, cand_html)
         if score > _CLONE_SCORE_THRESHOLD:
-            findings.append(_finding(
-                finding_id=f"lookalike_dom_clone:{candidate}",
-                severity="HIGH",
-                title_fr=f"Clone DOM probable (phishing) : {candidate}",
-                title_en=f"Likely phishing DOM clone: {candidate}",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=min(0.99, 0.6 + score * 0.4),
-                    rtt_ms=0.0,
-                    raw=cand_html[:512],
-                    metadata={
-                        "candidate": candidate,
-                        "target": target_domain,
-                        "status": status,
-                        "clone_score": round(score, 4),
-                        "jaccard_components": {k: round(v, 4) for k, v in components.items()},
-                        "san": cand_san[:8],
-                        "issuer": cand_issuer,
-                    },
-                ),
-                score=_SEVERITY_SCORE["HIGH"],
-                remediation=_remediation(
-                    fr_expl="Le DOM reprend scripts/styles/classes du site cible: phishing crediblement cadre.",
-                    en_expl="DOM reuses scripts/styles/classes from the target site: credible phishing clone.",
-                    fr_steps="Signaler au registrar, deposer un takedown, bloquer en DNS clients.",
-                    en_steps="Report to registrar, file a takedown, block via client DNS.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc5890",
-                ),
-            ))
+            findings.append(
+                _finding(
+                    finding_id=f"lookalike_dom_clone:{candidate}",
+                    severity="HIGH",
+                    title_fr=f"Clone DOM probable (phishing) : {candidate}",
+                    title_en=f"Likely phishing DOM clone: {candidate}",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=min(0.99, 0.6 + score * 0.4),
+                        rtt_ms=0.0,
+                        raw=cand_html[:512],
+                        metadata={
+                            "candidate": candidate,
+                            "target": target_domain,
+                            "status": status,
+                            "clone_score": round(score, 4),
+                            "jaccard_components": {k: round(v, 4) for k, v in components.items()},
+                            "san": cand_san[:8],
+                            "issuer": cand_issuer,
+                        },
+                    ),
+                    score=_SEVERITY_SCORE["HIGH"],
+                    remediation=_remediation(
+                        fr_expl="Le DOM reprend scripts/styles/classes du site cible: phishing crediblement cadre.",
+                        en_expl="DOM reuses scripts/styles/classes from the target site: credible phishing clone.",
+                        fr_steps="Signaler au registrar, deposer un takedown, bloquer en DNS clients.",
+                        en_steps="Report to registrar, file a takedown, block via client DNS.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc5890",
+                    ),
+                )
+            )
 
     # Fresh LE cert on lookalike qui n'est pas LE sur la cible.
     if cand_cert is not None and _cert_is_lets_encrypt(cand_cert) and not target_is_le:
         now_ns = time.time_ns()
         age_s = max(0.0, (now_ns - cand_nb_ns) / 1_000_000_000.0) if cand_nb_ns else float("inf")
         if cand_nb_ns and age_s <= _LE_FRESHNESS_WINDOW_S:
-            findings.append(_finding(
-                finding_id=f"lookalike_fresh_le:{candidate}",
-                severity="MEDIUM",
-                title_fr=f"Cert Let's Encrypt frais sur lookalike : {candidate}",
-                title_en=f"Fresh Let's Encrypt cert on lookalike: {candidate}",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=0.0,
-                    raw=(cand_issuer + "|" + ",".join(cand_san[:4])).encode("utf-8", errors="replace"),
-                    metadata={
-                        "candidate": candidate,
-                        "target": target_domain,
-                        "issuer": cand_issuer,
-                        "not_before_ns": cand_nb_ns,
-                        "age_seconds": int(age_s),
-                        "san": cand_san[:8],
-                        "target_issuer_is_le": target_is_le,
-                    },
-                ),
-                score=_SEVERITY_SCORE["MEDIUM"],
-                remediation=_remediation(
-                    fr_expl="LE recent sur un sosie du domaine alors que la cible n'utilise pas LE: campagne naissante probable.",
-                    en_expl="Fresh LE cert on a lookalike while target does not use LE: likely nascent campaign.",
-                    fr_steps="Surveiller via CT logs, pre-notifier CSIRT et bloquer en DNS clients.",
-                    en_steps="Monitor via CT logs, pre-notify CSIRT and block via client DNS.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc6962",
-                ),
-            ))
+            findings.append(
+                _finding(
+                    finding_id=f"lookalike_fresh_le:{candidate}",
+                    severity="MEDIUM",
+                    title_fr=f"Cert Let's Encrypt frais sur lookalike : {candidate}",
+                    title_en=f"Fresh Let's Encrypt cert on lookalike: {candidate}",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=0.0,
+                        raw=(cand_issuer + "|" + ",".join(cand_san[:4])).encode("utf-8", errors="replace"),
+                        metadata={
+                            "candidate": candidate,
+                            "target": target_domain,
+                            "issuer": cand_issuer,
+                            "not_before_ns": cand_nb_ns,
+                            "age_seconds": int(age_s),
+                            "san": cand_san[:8],
+                            "target_issuer_is_le": target_is_le,
+                        },
+                    ),
+                    score=_SEVERITY_SCORE["MEDIUM"],
+                    remediation=_remediation(
+                        fr_expl="LE recent sur un sosie du domaine alors que la cible n'utilise pas LE: campagne naissante probable.",
+                        en_expl="Fresh LE cert on a lookalike while target does not use LE: likely nascent campaign.",
+                        fr_steps="Surveiller via CT logs, pre-notifier CSIRT et bloquer en DNS clients.",
+                        en_steps="Monitor via CT logs, pre-notify CSIRT and block via client DNS.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc6962",
+                    ),
+                )
+            )
 
     return findings
 
@@ -849,6 +882,7 @@ async def _probe_single_candidate(
 # ---------------------------------------------------------------------------
 # Probe F1 : coherence multi-vantage
 # ---------------------------------------------------------------------------
+
 
 async def probe_multi_vantage_consistency(
     target_domain: str,
@@ -931,57 +965,61 @@ async def probe_multi_vantage_consistency(
 
     # Split-horizon A : distincts sur > 1 resolveur avec divergence geo.
     if len({frozenset(v) for v in a_sets.values()}) > 1 and len(a_sets) > 1:
-        findings.append(_finding(
-            finding_id="multi_vantage_split_horizon_a",
-            severity="MEDIUM",
-            title_fr="Split-horizon DNS detecte (A diverge selon le vantage)",
-            title_en="Split-horizon DNS detected (A varies by vantage)",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.85,
-                rtt_ms=0.0,
-                raw=repr(sorted(a_sets.items())).encode("utf-8", errors="replace")[:512],
-                metadata={
-                    "target": target_norm,
-                    "a_by_resolver": {ip: list(v) for ip, v in a_sets.items()},
-                },
-            ),
-            score=_SEVERITY_SCORE["MEDIUM"],
-            remediation=_remediation(
-                fr_expl="Les resolveurs voient des A differents: GeoDNS legitime ou interception DNS.",
-                en_expl="Resolvers see different A records: legitimate GeoDNS or DNS interception.",
-                fr_steps="Valider les enregistrements et proteger la chaine par DNSSEC + DoH/DoT.",
-                en_steps="Audit records and protect the chain with DNSSEC + DoH/DoT.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc8484",
-            ),
-        ))
+        findings.append(
+            _finding(
+                finding_id="multi_vantage_split_horizon_a",
+                severity="MEDIUM",
+                title_fr="Split-horizon DNS detecte (A diverge selon le vantage)",
+                title_en="Split-horizon DNS detected (A varies by vantage)",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.85,
+                    rtt_ms=0.0,
+                    raw=repr(sorted(a_sets.items())).encode("utf-8", errors="replace")[:512],
+                    metadata={
+                        "target": target_norm,
+                        "a_by_resolver": {ip: list(v) for ip, v in a_sets.items()},
+                    },
+                ),
+                score=_SEVERITY_SCORE["MEDIUM"],
+                remediation=_remediation(
+                    fr_expl="Les resolveurs voient des A differents: GeoDNS legitime ou interception DNS.",
+                    en_expl="Resolvers see different A records: legitimate GeoDNS or DNS interception.",
+                    fr_steps="Valider les enregistrements et proteger la chaine par DNSSEC + DoH/DoT.",
+                    en_steps="Audit records and protect the chain with DNSSEC + DoH/DoT.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc8484",
+                ),
+            )
+        )
 
     # NS inconsistency : HIGH.
     if len({frozenset(v) for v in ns_sets.values()}) > 1 and len(ns_sets) > 1:
-        findings.append(_finding(
-            finding_id="multi_vantage_ns_inconsistency",
-            severity="HIGH",
-            title_fr="Incoherence des NS autoritaires entre vantages",
-            title_en="Authoritative NS inconsistency across vantages",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.95,
-                rtt_ms=0.0,
-                raw=repr(sorted(ns_sets.items())).encode("utf-8", errors="replace")[:512],
-                metadata={
-                    "target": target_norm,
-                    "ns_by_resolver": {ip: list(v) for ip, v in ns_sets.items()},
-                },
-            ),
-            score=_SEVERITY_SCORE["HIGH"],
-            remediation=_remediation(
-                fr_expl="Les NS varient selon le vantage: delegation incoherente ou hijack en cours.",
-                en_expl="NS vary by vantage: delegation inconsistency or active hijack.",
-                fr_steps="Reconcilier les NS chez le registrar et surveiller via CT + passive DNS.",
-                en_steps="Reconcile NS at the registrar and monitor via CT and passive DNS.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc1034",
-            ),
-        ))
+        findings.append(
+            _finding(
+                finding_id="multi_vantage_ns_inconsistency",
+                severity="HIGH",
+                title_fr="Incoherence des NS autoritaires entre vantages",
+                title_en="Authoritative NS inconsistency across vantages",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.95,
+                    rtt_ms=0.0,
+                    raw=repr(sorted(ns_sets.items())).encode("utf-8", errors="replace")[:512],
+                    metadata={
+                        "target": target_norm,
+                        "ns_by_resolver": {ip: list(v) for ip, v in ns_sets.items()},
+                    },
+                ),
+                score=_SEVERITY_SCORE["HIGH"],
+                remediation=_remediation(
+                    fr_expl="Les NS varient selon le vantage: delegation incoherente ou hijack en cours.",
+                    en_expl="NS vary by vantage: delegation inconsistency or active hijack.",
+                    fr_steps="Reconcilier les NS chez le registrar et surveiller via CT + passive DNS.",
+                    en_steps="Reconcile NS at the registrar and monitor via CT and passive DNS.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc1034",
+                ),
+            )
+        )
 
     # Local NXDOMAIN alors qu'un externe donne NOERROR -> tampering.
     local_nx = False
@@ -995,31 +1033,33 @@ async def probe_multi_vantage_consistency(
         for tbl in per_resolver.values()
     )
     if local_nx and any_external_noerror:
-        findings.append(_finding(
-            finding_id="multi_vantage_local_tamper",
-            severity="MEDIUM",
-            title_fr="Alteration DNS locale: NXDOMAIN local vs NOERROR externe",
-            title_en="Local DNS tampering: local NXDOMAIN vs external NOERROR",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.9,
-                rtt_ms=0.0,
-                raw=b"local_nx=1 external_noerror=1",
-                metadata={
-                    "target": target_norm,
-                    "local_resolver_error": local_err,
-                    "resolvers_observed": sorted(per_resolver.keys()),
-                },
-            ),
-            score=_SEVERITY_SCORE["MEDIUM"],
-            remediation=_remediation(
-                fr_expl="Le resolveur local bloque la zone cible: filtrage FAI, captive portal ou MITM.",
-                en_expl="Local resolver blocks target zone: ISP filtering, captive portal or MITM.",
-                fr_steps="Passer en DoT/DoH, verifier les hooks DNS systeme et le routage.",
-                en_steps="Switch to DoT/DoH, audit system DNS hooks and routing.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc8484",
-            ),
-        ))
+        findings.append(
+            _finding(
+                finding_id="multi_vantage_local_tamper",
+                severity="MEDIUM",
+                title_fr="Alteration DNS locale: NXDOMAIN local vs NOERROR externe",
+                title_en="Local DNS tampering: local NXDOMAIN vs external NOERROR",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.9,
+                    rtt_ms=0.0,
+                    raw=b"local_nx=1 external_noerror=1",
+                    metadata={
+                        "target": target_norm,
+                        "local_resolver_error": local_err,
+                        "resolvers_observed": sorted(per_resolver.keys()),
+                    },
+                ),
+                score=_SEVERITY_SCORE["MEDIUM"],
+                remediation=_remediation(
+                    fr_expl="Le resolveur local bloque la zone cible: filtrage FAI, captive portal ou MITM.",
+                    en_expl="Local resolver blocks target zone: ISP filtering, captive portal or MITM.",
+                    fr_steps="Passer en DoT/DoH, verifier les hooks DNS systeme et le routage.",
+                    en_steps="Switch to DoT/DoH, audit system DNS hooks and routing.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc8484",
+                ),
+            )
+        )
 
     return findings
 

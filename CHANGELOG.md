@@ -103,5 +103,6 @@ Première version publique.
 - Livrables : installeur Windows, portable Windows en un seul fichier, portable Windows zip, paquet `.deb`
   pour Ubuntu 22.04+ et Debian 12+, avec empreintes `SHA256SUMS` et attestations de provenance.
 
-[Non publié]: https://github.com/w4ll-i/DomainRecon/compare/v1.0.0...HEAD
+[Non publié]: https://github.com/w4ll-i/DomainRecon/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/w4ll-i/DomainRecon/releases/tag/v1.1.0
 [1.0.0]: https://github.com/w4ll-i/DomainRecon/releases/tag/v1.0.0

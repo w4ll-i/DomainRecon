@@ -4,6 +4,7 @@ Famille 7.5 (Web lab) du moteur DomainRecon. Controle byte-level via TCP+TLS bru
 pour la mesure de desync et le handshake H2, httpx pour la circulation keep-alive.
 Toutes les sondes sont async, deterministes, et retournent des Findings qualifies.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -34,6 +35,7 @@ try:
     import dns.message  # type: ignore
     import dns.query  # type: ignore
     import dns.rdatatype  # type: ignore
+
     _DNS_OK = True
 except Exception:  # pragma: no cover
     _DNS_OK = False
@@ -57,7 +59,9 @@ H2_SETTINGS_IDS: dict[str, int] = {
 }
 
 # User-Agent neutre pour les sondes httpx. Pas d'identite revendiquee.
-_UA: str = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+_UA: str = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36"
+)
 
 
 def _mk_remediation(
@@ -90,6 +94,7 @@ _REM_INFO = _mk_remediation(
 # Primitives HTTP/2 raw
 # ---------------------------------------------------------------------------
 
+
 def build_h2_preface() -> bytes:
     """Retourne la preface HTTP/2 (24 octets fixes de la RFC 7540)."""
     return _H2_PREFACE
@@ -121,7 +126,7 @@ def _parse_h2_frame(data: bytes, offset: int) -> tuple[int, int, int, bytes, int
     end = offset + 9 + length
     if end > len(data):
         return length, ftype, flags, b"", offset + 9
-    payload = data[offset + 9:end]
+    payload = data[offset + 9 : end]
     return length, ftype, flags, payload, end
 
 
@@ -131,7 +136,7 @@ def _parse_h2_settings_payload(payload: bytes) -> list[tuple[int, int]]:
     offset = 0
     while offset + 6 <= len(payload):
         sid = (payload[offset] << 8) | payload[offset + 1]
-        val = struct.unpack("!I", payload[offset + 2:offset + 6])[0]
+        val = struct.unpack("!I", payload[offset + 2 : offset + 6])[0]
         pairs.append((sid, val))
         offset += 6
     return pairs
@@ -140,6 +145,7 @@ def _parse_h2_settings_payload(payload: bytes) -> list[tuple[int, int]]:
 # ---------------------------------------------------------------------------
 # Roundtrips TCP et TLS
 # ---------------------------------------------------------------------------
+
 
 async def _tcp_write_measure(
     host: str,
@@ -167,7 +173,9 @@ async def _tcp_write_measure(
     start = time.monotonic()
     try:
         reader, writer = await asyncio.wait_for(
-            asyncio.open_connection(host=host, port=port, ssl=ssl_ctx, server_hostname=host if use_tls else None),
+            asyncio.open_connection(
+                host=host, port=port, ssl=ssl_ctx, server_hostname=host if use_tls else None
+            ),
             timeout=timeout_s,
         )
     except (asyncio.TimeoutError, OSError, ssl.SSLError, socket.gaierror):
@@ -198,6 +206,7 @@ async def _tcp_write_measure(
 # ---------------------------------------------------------------------------
 # Probe 1 : log footprint guard (F0 passif)
 # ---------------------------------------------------------------------------
+
 
 async def probe_log_footprint_guard(context: Any) -> list[Finding]:
     """F0. Lit la telemetrie du scheduler et resume le budget de bruit.
@@ -304,9 +313,9 @@ def _build_desync_request(shape_id: str, host: str) -> bytes:
 
 def _build_baseline_request(host: str) -> bytes:
     """GET / HTTP/1.1 propre pour mesurer la ligne de base."""
-    return (
-        f"GET / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {_UA}\r\nConnection: close\r\n\r\n"
-    ).encode("ascii", errors="replace")
+    return (f"GET / HTTP/1.1\r\nHost: {host}\r\nUser-Agent: {_UA}\r\nConnection: close\r\n\r\n").encode(
+        "ascii", errors="replace"
+    )
 
 
 async def probe_http_desync(
@@ -569,9 +578,7 @@ async def probe_h2_h3_frame_lab(
                 raw_truncated=raw[:256],
                 metadata={
                     "ja4h2": ja4h2,
-                    "server_settings": [
-                        {"id": f"0x{sid:04x}", "value": val} for sid, val in sorted(pairs)
-                    ],
+                    "server_settings": [{"id": f"0x{sid:04x}", "value": val} for sid, val in sorted(pairs)],
                     "client_settings_sent": {hex(k): v for k, v in _H2_CUSTOM_SETTINGS.items()},
                 },
             )
@@ -637,6 +644,7 @@ async def probe_h2_h3_frame_lab(
 # ---------------------------------------------------------------------------
 # Probe 4 : diff vhost et normalisation de chemin
 # ---------------------------------------------------------------------------
+
 
 def _length_bucket(length: int) -> int:
     """Discretise une longueur HTTP en bucket log2."""
@@ -739,9 +747,7 @@ async def probe_vhost_path_diff(
                         aimd.on_throttle_or_drop()
                         continue
                     aimd.on_success()
-                    sig = _simhash_response(
-                        probe["status"], probe["content_length"], probe["title_hash"]
-                    )
+                    sig = _simhash_response(probe["status"], probe["content_length"], probe["title_hash"])
                     if sig == baseline_sig:
                         continue
                     evidence = Evidence(
@@ -756,9 +762,7 @@ async def probe_vhost_path_diff(
                             "probe_status": probe["status"],
                             "baseline_sig": baseline_sig,
                             "probe_sig": sig,
-                            "delta_bytes": abs(
-                                probe["content_length"] - baseline["content_length"]
-                            ),
+                            "delta_bytes": abs(probe["content_length"] - baseline["content_length"]),
                         },
                     )
                     findings.append(
@@ -843,6 +847,7 @@ async def probe_vhost_path_diff(
 # Probe 5 : cache proxy echo (deception, reflection, TRACE)
 # ---------------------------------------------------------------------------
 
+
 async def probe_cache_proxy_echo(
     target_host: str,
     port: int,
@@ -859,7 +864,9 @@ async def probe_cache_proxy_echo(
     scheme = "https" if port in (443, 8443) else "http"
     base_url = f"{scheme}://{target_host}:{port}"
     findings: list[Finding] = []
-    canary = "canary" + hashlib.sha1(target_host.encode("utf-8", errors="replace")).hexdigest()[:10] + ".example"
+    canary = (
+        "canary" + hashlib.sha1(target_host.encode("utf-8", errors="replace")).hexdigest()[:10] + ".example"
+    )
 
     try:
         async with httpx.AsyncClient(
@@ -1012,6 +1019,7 @@ async def probe_cache_proxy_echo(
 # Probe 6 : bisection de rate limit
 # ---------------------------------------------------------------------------
 
+
 async def _burst_count_429(client: Any, url: str, rps: int, budget: int) -> tuple[int, int]:
     """Envoie min(rps, budget) requetes en parallele, retourne (sent, count_429)."""
     n = max(1, min(rps, budget))
@@ -1098,7 +1106,11 @@ async def probe_rate_limit_bisect(
 
             if budget_total >= probe_rps:
                 await aimd.acquire(stealth)
-                alt_url = target_url.rstrip("/") + "/__rl_probe_" + hashlib.sha1(target_url.encode()).hexdigest()[:8]
+                alt_url = (
+                    target_url.rstrip("/")
+                    + "/__rl_probe_"
+                    + hashlib.sha1(target_url.encode()).hexdigest()[:8]
+                )
                 sent, hits = await _burst_count_429(client, alt_url, probe_rps, budget_total)
                 budget_total -= sent
                 tries.append({"variation": "path", "rps": probe_rps, "hits_429": hits})

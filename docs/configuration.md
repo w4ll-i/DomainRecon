@@ -33,6 +33,11 @@ d'environnement ou un fichier `.env` placé dans le dossier des données. Le fic
 | `SCHEDULER` | `1` | `0` désactive le planificateur intégré de la surveillance. |
 | `DOMAINRECON_PORTABLE` | `0` | `1` active le mode portable sans fichier `portable.flag`. |
 | `DOMAINRECON_NUCLEI_PATH` | aucun | Chemin du binaire [Nuclei](https://github.com/projectdiscovery/nuclei), pour le module `nuclei`. |
+| `DOMAINRECON_V2_STEALTH` | `F2` | Plafond de furtivité du moteur v2, de `F0` (passif) à `F5` (intrusif). |
+| `DOMAINRECON_DNS_DOH` | `auto` | Repli DNS chiffré (DoH) : `auto` bascule vers un résolveur public quand le DNS classique ne répond pas, `off` l'interdit, `only` n'utilise que lui. |
+| `DOMAINRECON_UPDATE_MANIFEST_URL` | `https://domainrecon.app/updates/manifest.json` | Adresse du manifeste de mise à jour. |
+| `DOMAINRECON_UPDATE_REQUIRE_SIG` | `0` | `1` refuse tout manifeste de mise à jour sans signature Ed25519 valide. |
+| `DOMAINRECON_UPDATE_PUBKEY_PEM` | aucun | Chemin de la clé publique Ed25519 (PEM) qui vérifie cette signature. |
 
 Une valeur vide vaut « non définie » ; une valeur invalide est signalée dans les journaux et remplacée par la
 valeur par défaut. Le `.env` doit être en UTF-8 (ou en UTF-16 avec BOM, ce qu'écrit Windows PowerShell 5.1).

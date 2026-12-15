@@ -7,6 +7,7 @@ deterministe via random.Random(seed), fail-closed sur erreur socket.
 Les timestamps d'evidence utilisent time.time_ns() ; les mesures internes
 (RTT, delta) utilisent time.monotonic() exclusivement.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -30,6 +31,7 @@ from domainrecon.engine.core import (
 # ---------------------------------------------------------------------------
 # Capacite RAW_SOCKET : test une fois au chargement
 # ---------------------------------------------------------------------------
+
 
 def _detect_raw_socket() -> bool:
     """Teste la creation d'un socket raw TCP sans blocage. Ferme aussitot."""
@@ -98,6 +100,7 @@ def _skipped_raw_finding(probe_id: str, title_fr: str, title_en: str) -> Finding
 # 1. Internet checksum (RFC 1071)
 # ---------------------------------------------------------------------------
 
+
 def _internet_checksum(data: bytes) -> int:
     """Somme a complement a un sur 16 bits (RFC 1071).
 
@@ -119,6 +122,7 @@ def _internet_checksum(data: bytes) -> int:
 # ---------------------------------------------------------------------------
 # 2. Construction d'un paquet IPv4 + TCP SYN avec options
 # ---------------------------------------------------------------------------
+
 
 def build_syn_packet(
     src_ip: str,
@@ -240,6 +244,7 @@ def build_syn_packet(
 # 3. Parse options TCP
 # ---------------------------------------------------------------------------
 
+
 def parse_tcp_options(opt_bytes: bytes) -> tuple[str, int | None]:
     """Parse les options TCP et renvoie (signature, tsval).
 
@@ -280,7 +285,7 @@ def parse_tcp_options(opt_bytes: bytes) -> tuple[str, int | None]:
         elif kind == 8 and olen == 10:
             sig_tokens.append("T")
             try:
-                tsval = struct.unpack("!I", opt_bytes[i + 2:i + 6])[0]
+                tsval = struct.unpack("!I", opt_bytes[i + 2 : i + 6])[0]
             except struct.error:
                 tsval = None
         # Autres kinds : ignores en signature mais consommes.
@@ -291,6 +296,7 @@ def parse_tcp_options(opt_bytes: bytes) -> tuple[str, int | None]:
 # ---------------------------------------------------------------------------
 # 4. Estimation de la derive d'horloge TCP timestamps (ppm)
 # ---------------------------------------------------------------------------
+
 
 def estimate_clock_skew_ppm(
     samples: list[tuple[float, int]],
@@ -334,6 +340,7 @@ def estimate_clock_skew_ppm(
 # Helpers internes pour la classification IPID
 # ---------------------------------------------------------------------------
 
+
 def _classify_ipid_sequence(ipids: list[int]) -> tuple[str, int | None]:
     """Classe une sequence d'IP IDs : ALL_ZERO, GLOBAL_INCREMENTAL, RANDOM_OR_PER_HOST.
 
@@ -362,6 +369,7 @@ def _classify_ipid_sequence(ipids: list[int]) -> tuple[str, int | None]:
 # 5. Fingerprint pile TCP : SYN raw ou fallback connect
 # ---------------------------------------------------------------------------
 
+
 async def probe_tcp_stack_fingerprint(
     target_ip: str,
     port: int,
@@ -376,13 +384,9 @@ async def probe_tcp_stack_fingerprint(
     """
     findings: list[Finding] = []
     if RAW_SOCKET_AVAILABLE:
-        findings.extend(
-            await _probe_tcp_stack_raw(target_ip, port, aimd, stealth)
-        )
+        findings.extend(await _probe_tcp_stack_raw(target_ip, port, aimd, stealth))
     else:
-        findings.extend(
-            await _probe_tcp_stack_fallback(target_ip, port, aimd, stealth)
-        )
+        findings.extend(await _probe_tcp_stack_fallback(target_ip, port, aimd, stealth))
     return findings
 
 
@@ -636,10 +640,7 @@ _UDP_PROBES: tuple[tuple[str, int, bytes], ...] = (
         "dns_any_edns0",
         53,
         # Query ANY example.com + OPT EDNS0 avec buffer size 4096.
-        bytes.fromhex(
-            "1234010000010000000000010765" "78616d706c6503636f6d0000ff0001"
-            "0000290010000000000000"
-        ),
+        bytes.fromhex("123401000001000000000001076578616d706c6503636f6d0000ff00010000290010000000000000"),
     ),
     (
         "ntp_monlist",
@@ -659,7 +660,7 @@ _UDP_PROBES: tuple[tuple[str, int, bytes], ...] = (
         (
             b"M-SEARCH * HTTP/1.1\r\n"
             b"HOST: 239.255.255.250:1900\r\n"
-            b"MAN: \"ssdp:discover\"\r\n"
+            b'MAN: "ssdp:discover"\r\n'
             b"MX: 2\r\n"
             b"ST: ssdp:all\r\n\r\n"
         ),
@@ -686,9 +687,7 @@ async def probe_udp_amplification(
     """
     findings: list[Finding] = []
     for probe_id, port, payload in _UDP_PROBES:
-        finding = await _run_udp_amp_probe(
-            probe_id, target_ip, port, payload, aimd, stealth
-        )
+        finding = await _run_udp_amp_probe(probe_id, target_ip, port, payload, aimd, stealth)
         if finding is not None:
             findings.append(finding)
     return findings
@@ -782,19 +781,13 @@ async def _run_udp_amp_probe(
                     "Restreindre l'acces au port en entree, exiger un source"
                     " interne et appliquer un rate-limit."
                 ),
-                en=(
-                    "Restrict inbound access on the port, require internal"
-                    " source and apply rate-limiting."
-                ),
+                en=("Restrict inbound access on the port, require internal source and apply rate-limiting."),
             ),
             config_snippet=(
                 "nft add rule inet filter input udp dport { 123, 11211, 1900 }"
                 " ip saddr != { 10.0.0.0/8 } drop"
             ),
-            doc_url=(
-                "https://www.cisa.gov/news-events/alerts/2014/01/17/"
-                "udp-based-amplification-attacks"
-            ),
+            doc_url=("https://www.cisa.gov/news-events/alerts/2014/01/17/udp-based-amplification-attacks"),
         ),
     )
 
@@ -802,6 +795,7 @@ async def _run_udp_amp_probe(
 # ---------------------------------------------------------------------------
 # 7. Paris-traceroute UDP
 # ---------------------------------------------------------------------------
+
 
 async def probe_paris_traceroute(
     target_ip: str,
@@ -832,9 +826,7 @@ async def probe_paris_traceroute(
     try:
         for ttl in range(1, max_hops + 1):
             await aimd.acquire(stealth)
-            hop = await _single_paris_hop(
-                target_ip, src_port, dst_port, ttl, icmp_sock, use_raw_icmp, aimd
-            )
+            hop = await _single_paris_hop(target_ip, src_port, dst_port, ttl, icmp_sock, use_raw_icmp, aimd)
             hops.append(hop)
             if hop.get("ip_or_null") == target_ip:
                 break
@@ -913,6 +905,7 @@ async def _single_paris_hop(
 # ---------------------------------------------------------------------------
 # 8. PMTUD middlebox : dichotomie DF=1 et comparaison TTL
 # ---------------------------------------------------------------------------
+
 
 async def probe_middlebox_pmtud(
     target_ip: str,
@@ -1112,7 +1105,7 @@ async def _send_df_syn_capture_ttl(
             return ("RST", ttl, data)
         if (flags & 0x12) == 0x12:
             return ("SYNACK", ttl, data)
-        return (None if False else ("OTHER", ttl, data))
+        return None if False else ("OTHER", ttl, data)
     except OSError:
         return None
     finally:
@@ -1126,6 +1119,7 @@ async def _send_df_syn_capture_ttl(
 # ---------------------------------------------------------------------------
 # Baseline rapide : exportee pour les orchestrateurs
 # ---------------------------------------------------------------------------
+
 
 def quick_baseline(rtt_median_ms: float, loss_rate: float, path_mtu: int) -> BaselineMetrics:
     """Fabrique une BaselineMetrics minimale pour les orchestrateurs."""
@@ -1142,6 +1136,7 @@ def quick_baseline(rtt_median_ms: float, loss_rate: float, path_mtu: int) -> Bas
 # ---------------------------------------------------------------------------
 # Reproductibilite : seed deterministe pour les ports source
 # ---------------------------------------------------------------------------
+
 
 def deterministic_port(seed: int, span: int = 20000, base: int = 40000) -> int:
     """Port source stable derive d'une seed via random.Random."""

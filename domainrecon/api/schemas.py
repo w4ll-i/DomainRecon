@@ -10,7 +10,6 @@ from fastapi import Path as PathParam
 from fastapi import Query
 from pydantic import (
     AfterValidator,
-    AliasChoices,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -205,6 +204,7 @@ class ScanResponse(BaseModel):
                 "stealth": self.v2_stealth,
             }
         return self
+
     module_status: JsonDict = Field(default_factory=dict)
     modules: StoredModules = Field(
         default=None,

@@ -9,6 +9,7 @@ Trois sondes asynchrones:
 Dependances: standard library + dnspython + httpx + cryptography (deja presentes
 dans le projet). Deterministe, fail-closed sur erreur reseau.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -29,6 +30,7 @@ try:
     import dns.name
     import dns.rdatatype
     import dns.resolver
+
     _DNSPY_AVAILABLE = True
 except ImportError:  # pragma: no cover
     _DNSPY_AVAILABLE = False
@@ -39,6 +41,7 @@ try:
     from cryptography.hazmat.primitives import hashes as _crypto_hashes
     from cryptography.hazmat.primitives import serialization
     from cryptography.hazmat.primitives.asymmetric import ed25519, rsa
+
     _CRYPTO_AVAILABLE = True
 except ImportError:  # pragma: no cover
     _CRYPTO_AVAILABLE = False
@@ -79,7 +82,12 @@ _SEVERITY_SCORE: dict[str, int] = {
 }
 
 _DEFAULT_DKIM_SELECTORS: tuple[str, ...] = (
-    "default", "google", "selector1", "selector2", "k1", "mail",
+    "default",
+    "google",
+    "selector1",
+    "selector2",
+    "k1",
+    "mail",
 )
 
 _HOSTNAME_SAFE = re.compile(r"^[A-Za-z0-9.\-]{1,253}$")
@@ -88,6 +96,7 @@ _HOSTNAME_SAFE = re.compile(r"^[A-Za-z0-9.\-]{1,253}$")
 # ---------------------------------------------------------------------------
 # Helpers partages
 # ---------------------------------------------------------------------------
+
 
 def _stealth_blocks(stealth: StealthLevel) -> bool:
     """Vrai si le palier interdit toute emission sortante."""
@@ -100,8 +109,10 @@ def _timeout_for(stealth: StealthLevel) -> float:
 
 
 def _remediation(
-    fr_expl: str, en_expl: str,
-    fr_steps: str, en_steps: str,
+    fr_expl: str,
+    en_expl: str,
+    fr_steps: str,
+    en_steps: str,
     snippet: str = "",
     doc_url: str = "https://datatracker.ietf.org/doc/html/rfc5321",
 ) -> RemediationSpec:
@@ -168,6 +179,7 @@ def _is_valid_host(name: str) -> bool:
 # ---------------------------------------------------------------------------
 # Resolveur dnspython asynchrone fail-closed
 # ---------------------------------------------------------------------------
+
 
 def _make_resolver(resolver_ip: str, timeout: float) -> Any:
     """Instancie un resolver asynchrone pointant sur resolver_ip."""
@@ -286,9 +298,11 @@ async def _resolve_tlsa(
 # SMTP: dialogue minimal asynchrone
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class _SmtpTurn:
     """Un tour de dialogue SMTP: ligne envoyee, reponses brutes, code, rtt."""
+
     sent: bytes
     received: bytes
     code: int
@@ -298,6 +312,7 @@ class _SmtpTurn:
 @dataclass
 class _SmtpSession:
     """Session SMTP ouverte en TCP clair (pas de STARTTLS pour l'audit)."""
+
     reader: asyncio.StreamReader
     writer: asyncio.StreamWriter
     banner: bytes
@@ -436,6 +451,7 @@ def _parse_ehlo_caps(ehlo_reply: bytes) -> dict[str, Any]:
 # Probe 1: SMTP smuggling + catch-all + VRFY/EXPN
 # ---------------------------------------------------------------------------
 
+
 async def probe_smtp_smuggling_behav(
     target_mx: str,
     aimd: AIMDController,
@@ -478,53 +494,57 @@ async def probe_smtp_smuggling_behav(
         caps = _parse_ehlo_caps(ehlo_turn.received)
 
         # Note capacites: pas une faute en soi, metadata pour contexte.
-        findings.append(_finding(
-            finding_id="smtp_capabilities",
-            severity="INFO",
-            title_fr="Capacites SMTP annoncees par EHLO",
-            title_en="SMTP capabilities advertised via EHLO",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.95,
-                rtt_ms=ehlo_turn.rtt_ms,
-                raw=ehlo_turn.received,
-                metadata={
-                    "mx": target_mx,
-                    "banner": session.banner.decode("latin-1", errors="replace")[:200],
-                    "capabilities": caps,
-                },
-            ),
-            remediation=_remediation(
-                fr_expl="Capacites exposees publiquement par le serveur de reception.",
-                en_expl="Capabilities publicly advertised by the receiving server.",
-                fr_steps="Verifier que seules les capacites necessaires sont annoncees.",
-                en_steps="Ensure only the necessary capabilities are advertised.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-4.1.1.1",
-            ),
-        ))
-
-        # 2) Absence de STARTTLS: HIGH si STARTTLS absent sur port 25 submission.
-        if not caps.get("starttls"):
-            findings.append(_finding(
-                finding_id="smtp_starttls_absent",
-                severity="HIGH",
-                title_fr="STARTTLS absent sur le MX",
-                title_en="STARTTLS missing on MX",
+        findings.append(
+            _finding(
+                finding_id="smtp_capabilities",
+                severity="INFO",
+                title_fr="Capacites SMTP annoncees par EHLO",
+                title_en="SMTP capabilities advertised via EHLO",
                 evidence=_make_evidence(
                     kind=EvidenceKind.OBSERVED,
                     confidence=0.95,
                     rtt_ms=ehlo_turn.rtt_ms,
                     raw=ehlo_turn.received,
-                    metadata={"mx": target_mx, "capabilities": caps},
+                    metadata={
+                        "mx": target_mx,
+                        "banner": session.banner.decode("latin-1", errors="replace")[:200],
+                        "capabilities": caps,
+                    },
                 ),
                 remediation=_remediation(
-                    fr_expl="Sans STARTTLS, les echanges circulent en clair sur Internet.",
-                    en_expl="Without STARTTLS, mail transits in cleartext across the Internet.",
-                    fr_steps="Deployer un certificat valide et activer STARTTLS cote MX.",
-                    en_steps="Deploy a valid certificate and enable STARTTLS on the MX.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc3207",
+                    fr_expl="Capacites exposees publiquement par le serveur de reception.",
+                    en_expl="Capabilities publicly advertised by the receiving server.",
+                    fr_steps="Verifier que seules les capacites necessaires sont annoncees.",
+                    en_steps="Ensure only the necessary capabilities are advertised.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-4.1.1.1",
                 ),
-            ))
+            )
+        )
+
+        # 2) Absence de STARTTLS: HIGH si STARTTLS absent sur port 25 submission.
+        if not caps.get("starttls"):
+            findings.append(
+                _finding(
+                    finding_id="smtp_starttls_absent",
+                    severity="HIGH",
+                    title_fr="STARTTLS absent sur le MX",
+                    title_en="STARTTLS missing on MX",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.95,
+                        rtt_ms=ehlo_turn.rtt_ms,
+                        raw=ehlo_turn.received,
+                        metadata={"mx": target_mx, "capabilities": caps},
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Sans STARTTLS, les echanges circulent en clair sur Internet.",
+                        en_expl="Without STARTTLS, mail transits in cleartext across the Internet.",
+                        fr_steps="Deployer un certificat valide et activer STARTTLS cote MX.",
+                        en_steps="Deploy a valid certificate and enable STARTTLS on the MX.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc3207",
+                    ),
+                )
+            )
 
         # 3) Test SMTP smuggling CVE-2023-51764.
         # Envoi d'un message avec une sequence "<CR><LF>.<CR>" malformee (manque LF).
@@ -536,7 +556,8 @@ async def probe_smtp_smuggling_behav(
             # MAIL FROM.
             await aimd.acquire(stealth)
             mail_turn = await _smtp_cmd(
-                session.reader, session.writer,
+                session.reader,
+                session.writer,
                 f"MAIL FROM:<{from_addr}>\r\n".encode("ascii", errors="replace"),
                 timeout,
             )
@@ -546,7 +567,8 @@ async def probe_smtp_smuggling_behav(
                 await aimd.acquire(stealth)
                 rcpt_full = rcpt_addr if "@" in rcpt_addr else f"{rcpt_addr}@{target_mx}"
                 rcpt_turn = await _smtp_cmd(
-                    session.reader, session.writer,
+                    session.reader,
+                    session.writer,
                     f"RCPT TO:<{rcpt_full}>\r\n".encode("ascii", errors="replace"),
                     timeout,
                 )
@@ -555,7 +577,8 @@ async def probe_smtp_smuggling_behav(
                     # DATA.
                     await aimd.acquire(stealth)
                     data_turn = await _smtp_cmd(
-                        session.reader, session.writer,
+                        session.reader,
+                        session.writer,
                         b"DATA\r\n",
                         timeout,
                     )
@@ -581,7 +604,8 @@ async def probe_smtp_smuggling_behav(
                         except Exception:
                             pass
                         code, smuggling_evidence = await _smtp_read_reply(
-                            session.reader, timeout,
+                            session.reader,
+                            timeout,
                         )
                         smuggling_rtt = (time.monotonic() - smuggling_start) * 1000.0
                         # Un code 250 OK sur un DATA avec LF manquant peut
@@ -599,32 +623,34 @@ async def probe_smtp_smuggling_behav(
             smuggling_accepted = False
 
         if smuggling_accepted:
-            findings.append(_finding(
-                finding_id="smtp_smuggling_cve_2023_51764",
-                severity="CRITICAL",
-                title_fr="SMTP smuggling accepte (CVE-2023-51764)",
-                title_en="SMTP smuggling accepted (CVE-2023-51764)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=smuggling_rtt,
-                    raw=smuggling_evidence,
-                    metadata={
-                        "mx": target_mx,
-                        "payload_frame": "CRLF.CR without trailing LF",
-                        "response_code": 250,
-                    },
-                ),
-                remediation=_remediation(
-                    fr_expl="Le serveur accepte un terminator malforme et autorise l'injection d'un second message spoofe.",
-                    en_expl="The server accepts a malformed terminator and allows injection of a second spoofed message.",
-                    fr_steps="Mettre a jour Postfix/Exim/Sendmail ou appliquer les mitigations: smtpd_forbid_bare_newline=yes.",
-                    en_steps="Upgrade Postfix/Exim/Sendmail or apply mitigations: smtpd_forbid_bare_newline=yes.",
-                    snippet="# Postfix:\nsmtpd_forbid_bare_newline = yes\nsmtpd_forbid_bare_newline_exclusions = $mynetworks\n",
-                    doc_url="https://nvd.nist.gov/vuln/detail/CVE-2023-51764",
-                ),
-                score=-5,
-            ))
+            findings.append(
+                _finding(
+                    finding_id="smtp_smuggling_cve_2023_51764",
+                    severity="CRITICAL",
+                    title_fr="SMTP smuggling accepte (CVE-2023-51764)",
+                    title_en="SMTP smuggling accepted (CVE-2023-51764)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=smuggling_rtt,
+                        raw=smuggling_evidence,
+                        metadata={
+                            "mx": target_mx,
+                            "payload_frame": "CRLF.CR without trailing LF",
+                            "response_code": 250,
+                        },
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Le serveur accepte un terminator malforme et autorise l'injection d'un second message spoofe.",
+                        en_expl="The server accepts a malformed terminator and allows injection of a second spoofed message.",
+                        fr_steps="Mettre a jour Postfix/Exim/Sendmail ou appliquer les mitigations: smtpd_forbid_bare_newline=yes.",
+                        en_steps="Upgrade Postfix/Exim/Sendmail or apply mitigations: smtpd_forbid_bare_newline=yes.",
+                        snippet="# Postfix:\nsmtpd_forbid_bare_newline = yes\nsmtpd_forbid_bare_newline_exclusions = $mynetworks\n",
+                        doc_url="https://nvd.nist.gov/vuln/detail/CVE-2023-51764",
+                    ),
+                    score=-5,
+                )
+            )
 
         # 4) Catch-all: RCPT TO sur un mailbox aleatoire mais deterministe.
         # Utilise un suffixe stable derive du MX pour rester deterministe.
@@ -632,7 +658,10 @@ async def probe_smtp_smuggling_behav(
         try:
             await aimd.acquire(stealth)
             rset_turn = await _smtp_cmd(
-                session.reader, session.writer, b"RSET\r\n", timeout,
+                session.reader,
+                session.writer,
+                b"RSET\r\n",
+                timeout,
             )
             if rset_turn.code != 250:
                 raise RuntimeError("rset_failed")
@@ -641,7 +670,8 @@ async def probe_smtp_smuggling_behav(
             # MAIL FROM pour catch-all probe.
             await aimd.acquire(stealth)
             mail_turn = await _smtp_cmd(
-                session.reader, session.writer,
+                session.reader,
+                session.writer,
                 f"MAIL FROM:<{from_addr}>\r\n".encode("ascii", errors="replace"),
                 timeout,
             )
@@ -661,37 +691,40 @@ async def probe_smtp_smuggling_behav(
 
             await aimd.acquire(stealth)
             catch_turn = await _smtp_cmd(
-                session.reader, session.writer,
+                session.reader,
+                session.writer,
                 f"RCPT TO:<{random_rcpt}>\r\n".encode("ascii", errors="replace"),
                 timeout,
             )
             if catch_turn.code in (250, 251):
                 aimd.on_success()
-                findings.append(_finding(
-                    finding_id="smtp_catch_all",
-                    severity="MEDIUM",
-                    title_fr="Catch-all SMTP: boite inexistante acceptee",
-                    title_en="SMTP catch-all: non-existent mailbox accepted",
-                    evidence=_make_evidence(
-                        kind=EvidenceKind.OBSERVED,
-                        confidence=0.85,
-                        rtt_ms=catch_turn.rtt_ms,
-                        raw=catch_turn.received,
-                        metadata={
-                            "mx": target_mx,
-                            "rcpt": random_rcpt,
-                            "code": catch_turn.code,
-                        },
-                    ),
-                    remediation=_remediation(
-                        fr_expl="Une boite inexistante acceptee facilite le mail bombing et l'enumeration.",
-                        en_expl="Accepting non-existent mailboxes enables mail bombing and enumeration.",
-                        fr_steps="Rejeter les destinataires inconnus avec 550 User unknown.",
-                        en_steps="Reject unknown recipients with 550 User unknown.",
-                        doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-3.3",
-                    ),
-                    score=-3,
-                ))
+                findings.append(
+                    _finding(
+                        finding_id="smtp_catch_all",
+                        severity="MEDIUM",
+                        title_fr="Catch-all SMTP: boite inexistante acceptee",
+                        title_en="SMTP catch-all: non-existent mailbox accepted",
+                        evidence=_make_evidence(
+                            kind=EvidenceKind.OBSERVED,
+                            confidence=0.85,
+                            rtt_ms=catch_turn.rtt_ms,
+                            raw=catch_turn.received,
+                            metadata={
+                                "mx": target_mx,
+                                "rcpt": random_rcpt,
+                                "code": catch_turn.code,
+                            },
+                        ),
+                        remediation=_remediation(
+                            fr_expl="Une boite inexistante acceptee facilite le mail bombing et l'enumeration.",
+                            en_expl="Accepting non-existent mailboxes enables mail bombing and enumeration.",
+                            fr_steps="Rejeter les destinataires inconnus avec 550 User unknown.",
+                            en_steps="Reject unknown recipients with 550 User unknown.",
+                            doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-3.3",
+                        ),
+                        score=-3,
+                    )
+                )
             else:
                 aimd.on_success()
         except Exception:
@@ -701,65 +734,73 @@ async def probe_smtp_smuggling_behav(
         if caps.get("vrfy"):
             await aimd.acquire(stealth)
             vrfy_turn = await _smtp_cmd(
-                session.reader, session.writer,
-                b"VRFY postmaster\r\n", timeout,
+                session.reader,
+                session.writer,
+                b"VRFY postmaster\r\n",
+                timeout,
             )
             if vrfy_turn.code in (250, 251, 252):
                 aimd.on_success()
-                findings.append(_finding(
-                    finding_id="smtp_vrfy_enabled",
-                    severity="LOW",
-                    title_fr="VRFY actif: enumeration des alias possible",
-                    title_en="VRFY enabled: alias enumeration possible",
-                    evidence=_make_evidence(
-                        kind=EvidenceKind.OBSERVED,
-                        confidence=0.9,
-                        rtt_ms=vrfy_turn.rtt_ms,
-                        raw=vrfy_turn.received,
-                        metadata={"mx": target_mx, "code": vrfy_turn.code},
-                    ),
-                    remediation=_remediation(
-                        fr_expl="VRFY permet d'enumerer les comptes locaux.",
-                        en_expl="VRFY allows enumeration of local accounts.",
-                        fr_steps="Desactiver VRFY (smtpd_disable_vrfy_command = yes).",
-                        en_steps="Disable VRFY (smtpd_disable_vrfy_command = yes).",
-                        snippet="# Postfix:\nsmtpd_disable_vrfy_command = yes\n",
-                        doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-3.5.1",
-                    ),
-                    score=-2,
-                ))
+                findings.append(
+                    _finding(
+                        finding_id="smtp_vrfy_enabled",
+                        severity="LOW",
+                        title_fr="VRFY actif: enumeration des alias possible",
+                        title_en="VRFY enabled: alias enumeration possible",
+                        evidence=_make_evidence(
+                            kind=EvidenceKind.OBSERVED,
+                            confidence=0.9,
+                            rtt_ms=vrfy_turn.rtt_ms,
+                            raw=vrfy_turn.received,
+                            metadata={"mx": target_mx, "code": vrfy_turn.code},
+                        ),
+                        remediation=_remediation(
+                            fr_expl="VRFY permet d'enumerer les comptes locaux.",
+                            en_expl="VRFY allows enumeration of local accounts.",
+                            fr_steps="Desactiver VRFY (smtpd_disable_vrfy_command = yes).",
+                            en_steps="Disable VRFY (smtpd_disable_vrfy_command = yes).",
+                            snippet="# Postfix:\nsmtpd_disable_vrfy_command = yes\n",
+                            doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-3.5.1",
+                        ),
+                        score=-2,
+                    )
+                )
             else:
                 aimd.on_success()
 
         if caps.get("expn"):
             await aimd.acquire(stealth)
             expn_turn = await _smtp_cmd(
-                session.reader, session.writer,
-                b"EXPN postmaster\r\n", timeout,
+                session.reader,
+                session.writer,
+                b"EXPN postmaster\r\n",
+                timeout,
             )
             if expn_turn.code in (250, 251, 252):
                 aimd.on_success()
-                findings.append(_finding(
-                    finding_id="smtp_expn_enabled",
-                    severity="LOW",
-                    title_fr="EXPN actif: enumeration des listes possible",
-                    title_en="EXPN enabled: list expansion possible",
-                    evidence=_make_evidence(
-                        kind=EvidenceKind.OBSERVED,
-                        confidence=0.9,
-                        rtt_ms=expn_turn.rtt_ms,
-                        raw=expn_turn.received,
-                        metadata={"mx": target_mx, "code": expn_turn.code},
-                    ),
-                    remediation=_remediation(
-                        fr_expl="EXPN revele la composition des mailing lists internes.",
-                        en_expl="EXPN discloses the composition of internal mailing lists.",
-                        fr_steps="Desactiver EXPN sur le MX public.",
-                        en_steps="Disable EXPN on the public MX.",
-                        doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-3.5.2",
-                    ),
-                    score=-2,
-                ))
+                findings.append(
+                    _finding(
+                        finding_id="smtp_expn_enabled",
+                        severity="LOW",
+                        title_fr="EXPN actif: enumeration des listes possible",
+                        title_en="EXPN enabled: list expansion possible",
+                        evidence=_make_evidence(
+                            kind=EvidenceKind.OBSERVED,
+                            confidence=0.9,
+                            rtt_ms=expn_turn.rtt_ms,
+                            raw=expn_turn.received,
+                            metadata={"mx": target_mx, "code": expn_turn.code},
+                        ),
+                        remediation=_remediation(
+                            fr_expl="EXPN revele la composition des mailing lists internes.",
+                            en_expl="EXPN discloses the composition of internal mailing lists.",
+                            fr_steps="Desactiver EXPN sur le MX public.",
+                            en_steps="Disable EXPN on the public MX.",
+                            doc_url="https://datatracker.ietf.org/doc/html/rfc5321#section-3.5.2",
+                        ),
+                        score=-2,
+                    )
+                )
             else:
                 aimd.on_success()
     finally:
@@ -825,7 +866,10 @@ async def _count_spf_lookups(
                 continue
             lookups += 1
             sub_lk, sub_void, sub_trail = await _count_spf_lookups(
-                resolver, arg, depth + 1, visited,
+                resolver,
+                arg,
+                depth + 1,
+                visited,
             )
             lookups += sub_lk
             voids += sub_void
@@ -835,7 +879,8 @@ async def _count_spf_lookups(
             lookups += 1
             try:
                 answer = await resolver.resolve(
-                    target, "A" if mech == "a" else "MX",
+                    target,
+                    "A" if mech == "a" else "MX",
                     raise_on_no_answer=False,
                 )
                 if answer is None or not list(answer):
@@ -849,7 +894,9 @@ async def _count_spf_lookups(
                 lookups += 1
                 try:
                     answer = await resolver.resolve(
-                        arg, "A", raise_on_no_answer=False,
+                        arg,
+                        "A",
+                        raise_on_no_answer=False,
                     )
                     if answer is None or not list(answer):
                         voids += 1
@@ -861,6 +908,7 @@ async def _count_spf_lookups(
 # ---------------------------------------------------------------------------
 # DKIM: parsing cle publique
 # ---------------------------------------------------------------------------
+
 
 def _parse_dkim_record(txt: str) -> dict[str, str]:
     """Parse un enregistrement DKIM TXT en dict de tags."""
@@ -899,6 +947,7 @@ def _dkim_key_bits(pubkey_b64: str) -> tuple[int, str, bool]:
 # ---------------------------------------------------------------------------
 # Probe 2: SPF/DKIM/DMARC deep audit
 # ---------------------------------------------------------------------------
+
 
 async def probe_spf_dkim_dmarc_deep(
     domain: str,
@@ -948,81 +997,87 @@ async def probe_spf_dkim_dmarc_deep(
         severity = "INFO"
         if total_lookups > 10:
             severity = "HIGH"
-        findings.append(_finding(
-            finding_id="spf_lookup_budget",
-            severity=severity,
-            title_fr=f"SPF: {total_lookups} lookups DNS (budget RFC 7208 = 10)",
-            title_en=f"SPF: {total_lookups} DNS lookups (RFC 7208 budget = 10)",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.9,
-                rtt_ms=spf_rtt,
-                raw=(spf_record.encode("utf-8", errors="replace") or spf_raw)[:512],
-                metadata={
-                    "domain": domain,
-                    "record": spf_record,
-                    "lookups": total_lookups,
-                    "trail": trail[:32],
-                },
-            ),
-            remediation=_remediation(
-                fr_expl="Au dela de 10 lookups, les validateurs retournent PermError.",
-                en_expl="Beyond 10 lookups, validators return PermError.",
-                fr_steps="Consolider les include: aplatir ou utiliser des macros exists:.",
-                en_steps="Consolidate includes: flatten or use exists: macros.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc7208#section-4.6.4",
-            ),
-            score=-6 if severity == "HIGH" else 0,
-        ))
-
-        if void_lookups > 2:
-            findings.append(_finding(
-                finding_id="spf_void_lookups",
-                severity="HIGH",
-                title_fr=f"SPF: {void_lookups} void lookups (budget = 2)",
-                title_en=f"SPF: {void_lookups} void lookups (budget = 2)",
+        findings.append(
+            _finding(
+                finding_id="spf_lookup_budget",
+                severity=severity,
+                title_fr=f"SPF: {total_lookups} lookups DNS (budget RFC 7208 = 10)",
+                title_en=f"SPF: {total_lookups} DNS lookups (RFC 7208 budget = 10)",
                 evidence=_make_evidence(
                     kind=EvidenceKind.OBSERVED,
-                    confidence=0.85,
+                    confidence=0.9,
                     rtt_ms=spf_rtt,
-                    raw=spf_record.encode("utf-8", errors="replace")[:512],
+                    raw=(spf_record.encode("utf-8", errors="replace") or spf_raw)[:512],
                     metadata={
                         "domain": domain,
-                        "void_lookups": void_lookups,
+                        "record": spf_record,
+                        "lookups": total_lookups,
                         "trail": trail[:32],
                     },
                 ),
                 remediation=_remediation(
-                    fr_expl="Les void lookups revelent des includes casses, PermError garantie.",
-                    en_expl="Void lookups reveal broken includes, PermError guaranteed.",
-                    fr_steps="Supprimer les includes qui pointent vers NXDOMAIN/NoData.",
-                    en_steps="Remove includes that resolve to NXDOMAIN/NoData.",
+                    fr_expl="Au dela de 10 lookups, les validateurs retournent PermError.",
+                    en_expl="Beyond 10 lookups, validators return PermError.",
+                    fr_steps="Consolider les include: aplatir ou utiliser des macros exists:.",
+                    en_steps="Consolidate includes: flatten or use exists: macros.",
                     doc_url="https://datatracker.ietf.org/doc/html/rfc7208#section-4.6.4",
                 ),
-                score=-6,
-            ))
+                score=-6 if severity == "HIGH" else 0,
+            )
+        )
+
+        if void_lookups > 2:
+            findings.append(
+                _finding(
+                    finding_id="spf_void_lookups",
+                    severity="HIGH",
+                    title_fr=f"SPF: {void_lookups} void lookups (budget = 2)",
+                    title_en=f"SPF: {void_lookups} void lookups (budget = 2)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.85,
+                        rtt_ms=spf_rtt,
+                        raw=spf_record.encode("utf-8", errors="replace")[:512],
+                        metadata={
+                            "domain": domain,
+                            "void_lookups": void_lookups,
+                            "trail": trail[:32],
+                        },
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Les void lookups revelent des includes casses, PermError garantie.",
+                        en_expl="Void lookups reveal broken includes, PermError guaranteed.",
+                        fr_steps="Supprimer les includes qui pointent vers NXDOMAIN/NoData.",
+                        en_steps="Remove includes that resolve to NXDOMAIN/NoData.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc7208#section-4.6.4",
+                    ),
+                    score=-6,
+                )
+            )
     else:
-        findings.append(_finding(
-            finding_id="spf_absent",
-            severity="MEDIUM",
-            title_fr="SPF absent sur le domaine",
-            title_en="SPF missing on the domain",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.95,
-                rtt_ms=spf_rtt,
-                raw=spf_raw,
-                metadata={"domain": domain, "txt_count": len(spf_txts)},
-            ),
-            remediation=_remediation(
-                fr_expl="Sans SPF, l'origine IP ne peut etre validee par les recepteurs.",
-                en_expl="Without SPF, receivers cannot validate the sending IP origin.",
-                fr_steps="Publier un enregistrement TXT v=spf1 ... -all aligne avec les emetteurs.",
-                en_steps="Publish a TXT v=spf1 ... -all record aligned with legitimate senders.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc7208",
-            ),
-            score=-3,
-        ))
+        findings.append(
+            _finding(
+                finding_id="spf_absent",
+                severity="MEDIUM",
+                title_fr="SPF absent sur le domaine",
+                title_en="SPF missing on the domain",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.95,
+                    rtt_ms=spf_rtt,
+                    raw=spf_raw,
+                    metadata={"domain": domain, "txt_count": len(spf_txts)},
+                ),
+                remediation=_remediation(
+                    fr_expl="Sans SPF, l'origine IP ne peut etre validee par les recepteurs.",
+                    en_expl="Without SPF, receivers cannot validate the sending IP origin.",
+                    fr_steps="Publier un enregistrement TXT v=spf1 ... -all aligne avec les emetteurs.",
+                    en_steps="Publish a TXT v=spf1 ... -all record aligned with legitimate senders.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc7208",
+                ),
+                score=-3,
+            )
+        )
 
     # --- DKIM ---
     for selector in dkim_selectors:
@@ -1043,52 +1098,56 @@ async def probe_spf_dkim_dmarc_deep(
 
         if pubkey_b64 == "":
             # p= vide: cle revoquee mais publiee.
-            findings.append(_finding(
-                finding_id=f"dkim_revoked_{selector}",
-                severity="HIGH",
-                title_fr=f"DKIM {selector}: cle revoquee (p= vide)",
-                title_en=f"DKIM {selector}: revoked key (empty p=)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.95,
-                    rtt_ms=rtt,
-                    raw=dkim_record.encode("utf-8", errors="replace")[:512],
-                    metadata={"selector": selector, "domain": domain, "record": dkim_record},
-                ),
-                remediation=_remediation(
-                    fr_expl="Publier une cle revoquee facilite le forge; supprimer le TXT.",
-                    en_expl="Publishing a revoked key enables forgery; remove the TXT entry.",
-                    fr_steps="Retirer completement l'enregistrement _domainkey obsolete.",
-                    en_steps="Fully remove the obsolete _domainkey record.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc6376#section-3.6.1",
-                ),
-                score=-6,
-            ))
+            findings.append(
+                _finding(
+                    finding_id=f"dkim_revoked_{selector}",
+                    severity="HIGH",
+                    title_fr=f"DKIM {selector}: cle revoquee (p= vide)",
+                    title_en=f"DKIM {selector}: revoked key (empty p=)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.95,
+                        rtt_ms=rtt,
+                        raw=dkim_record.encode("utf-8", errors="replace")[:512],
+                        metadata={"selector": selector, "domain": domain, "record": dkim_record},
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Publier une cle revoquee facilite le forge; supprimer le TXT.",
+                        en_expl="Publishing a revoked key enables forgery; remove the TXT entry.",
+                        fr_steps="Retirer completement l'enregistrement _domainkey obsolete.",
+                        en_steps="Fully remove the obsolete _domainkey record.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc6376#section-3.6.1",
+                    ),
+                    score=-6,
+                )
+            )
             continue
 
         bits, algo_detected, parse_ok = _dkim_key_bits(pubkey_b64)
         if not parse_ok:
-            findings.append(_finding(
-                finding_id=f"dkim_malformed_{selector}",
-                severity="MEDIUM",
-                title_fr=f"DKIM {selector}: cle publique malformee",
-                title_en=f"DKIM {selector}: malformed public key",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.8,
-                    rtt_ms=rtt,
-                    raw=dkim_record.encode("utf-8", errors="replace")[:512],
-                    metadata={"selector": selector, "domain": domain},
-                ),
-                remediation=_remediation(
-                    fr_expl="Cle publique DKIM illisible: les signatures ne peuvent etre verifiees.",
-                    en_expl="Unreadable DKIM public key: signatures cannot be verified.",
-                    fr_steps="Regenerer une paire DKIM et republier le TXT.",
-                    en_steps="Regenerate a DKIM key pair and republish the TXT.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc6376",
-                ),
-                score=-3,
-            ))
+            findings.append(
+                _finding(
+                    finding_id=f"dkim_malformed_{selector}",
+                    severity="MEDIUM",
+                    title_fr=f"DKIM {selector}: cle publique malformee",
+                    title_en=f"DKIM {selector}: malformed public key",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.8,
+                        rtt_ms=rtt,
+                        raw=dkim_record.encode("utf-8", errors="replace")[:512],
+                        metadata={"selector": selector, "domain": domain},
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Cle publique DKIM illisible: les signatures ne peuvent etre verifiees.",
+                        en_expl="Unreadable DKIM public key: signatures cannot be verified.",
+                        fr_steps="Regenerer une paire DKIM et republier le TXT.",
+                        en_steps="Regenerate a DKIM key pair and republish the TXT.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc6376",
+                    ),
+                    score=-3,
+                )
+            )
             continue
 
         severity = "INFO"
@@ -1104,27 +1163,29 @@ async def probe_spf_dkim_dmarc_deep(
         if algorithm == "ed25519" or algo_detected == "ed25519":
             notes["ed25519"] = True
 
-        findings.append(_finding(
-            finding_id=f"dkim_key_{selector}",
-            severity=severity,
-            title_fr=f"DKIM {selector}: cle {algo_detected} {bits} bits",
-            title_en=f"DKIM {selector}: {algo_detected} key, {bits} bits",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.9,
-                rtt_ms=rtt,
-                raw=dkim_record.encode("utf-8", errors="replace")[:512],
-                metadata=notes,
-            ),
-            remediation=_remediation(
-                fr_expl="Les cles RSA de moins de 2048 bits sont considerees faibles par la plupart des validateurs.",
-                en_expl="RSA keys below 2048 bits are considered weak by most validators.",
-                fr_steps="Regenerer avec RSA-2048 minimum ou Ed25519.",
-                en_steps="Regenerate with RSA-2048 or Ed25519 minimum.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc8301",
-            ),
-            score=-4 if severity == "MEDIUM" else 0,
-        ))
+        findings.append(
+            _finding(
+                finding_id=f"dkim_key_{selector}",
+                severity=severity,
+                title_fr=f"DKIM {selector}: cle {algo_detected} {bits} bits",
+                title_en=f"DKIM {selector}: {algo_detected} key, {bits} bits",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.9,
+                    rtt_ms=rtt,
+                    raw=dkim_record.encode("utf-8", errors="replace")[:512],
+                    metadata=notes,
+                ),
+                remediation=_remediation(
+                    fr_expl="Les cles RSA de moins de 2048 bits sont considerees faibles par la plupart des validateurs.",
+                    en_expl="RSA keys below 2048 bits are considered weak by most validators.",
+                    fr_steps="Regenerer avec RSA-2048 minimum ou Ed25519.",
+                    en_steps="Regenerate with RSA-2048 or Ed25519 minimum.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc8301",
+                ),
+                score=-4 if severity == "MEDIUM" else 0,
+            )
+        )
 
     # --- DMARC ---
     await aimd.acquire(stealth)
@@ -1137,27 +1198,29 @@ async def probe_spf_dkim_dmarc_deep(
 
     dmarc_record = next((t for t in dmarc_txts if t.lower().startswith("v=dmarc1")), None)
     if not dmarc_record:
-        findings.append(_finding(
-            finding_id="dmarc_absent",
-            severity="CRITICAL",
-            title_fr="DMARC absent sur le domaine",
-            title_en="DMARC missing on the domain",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.95,
-                rtt_ms=dmarc_rtt,
-                raw=dmarc_raw,
-                metadata={"domain": domain, "qname": dmarc_qname},
-            ),
-            remediation=_remediation(
-                fr_expl="Sans DMARC, SPF et DKIM ne declenchent aucune politique de rejet.",
-                en_expl="Without DMARC, SPF and DKIM do not trigger any rejection policy.",
-                fr_steps="Publier v=DMARC1; p=reject; rua=mailto:dmarc@domain; adkim=s; aspf=s.",
-                en_steps="Publish v=DMARC1; p=reject; rua=mailto:dmarc@domain; adkim=s; aspf=s.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc7489",
-            ),
-            score=-6,
-        ))
+        findings.append(
+            _finding(
+                finding_id="dmarc_absent",
+                severity="CRITICAL",
+                title_fr="DMARC absent sur le domaine",
+                title_en="DMARC missing on the domain",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.95,
+                    rtt_ms=dmarc_rtt,
+                    raw=dmarc_raw,
+                    metadata={"domain": domain, "qname": dmarc_qname},
+                ),
+                remediation=_remediation(
+                    fr_expl="Sans DMARC, SPF et DKIM ne declenchent aucune politique de rejet.",
+                    en_expl="Without DMARC, SPF and DKIM do not trigger any rejection policy.",
+                    fr_steps="Publier v=DMARC1; p=reject; rua=mailto:dmarc@domain; adkim=s; aspf=s.",
+                    en_steps="Publish v=DMARC1; p=reject; rua=mailto:dmarc@domain; adkim=s; aspf=s.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc7489",
+                ),
+                score=-6,
+            )
+        )
     else:
         tags = _parse_dkim_record(dmarc_record)
         policy = tags.get("p", "").lower()
@@ -1173,102 +1236,110 @@ async def probe_spf_dkim_dmarc_deep(
         ruf = tags.get("ruf", "")
 
         if policy in ("", "none"):
-            findings.append(_finding(
-                finding_id="dmarc_policy_none",
-                severity="CRITICAL",
-                title_fr=f"DMARC: politique faible (p={policy or 'absent'})",
-                title_en=f"DMARC: weak policy (p={policy or 'absent'})",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.95,
-                    rtt_ms=dmarc_rtt,
-                    raw=dmarc_record.encode("utf-8", errors="replace")[:512],
-                    metadata={"domain": domain, "tags": tags},
-                ),
-                remediation=_remediation(
-                    fr_expl="p=none ne bloque rien; le domaine reste usurpable.",
-                    en_expl="p=none blocks nothing; the domain remains spoofable.",
-                    fr_steps="Passer progressivement a p=quarantine puis p=reject.",
-                    en_steps="Progressively move to p=quarantine then p=reject.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-6.3",
-                ),
-                score=-6,
-            ))
+            findings.append(
+                _finding(
+                    finding_id="dmarc_policy_none",
+                    severity="CRITICAL",
+                    title_fr=f"DMARC: politique faible (p={policy or 'absent'})",
+                    title_en=f"DMARC: weak policy (p={policy or 'absent'})",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.95,
+                        rtt_ms=dmarc_rtt,
+                        raw=dmarc_record.encode("utf-8", errors="replace")[:512],
+                        metadata={"domain": domain, "tags": tags},
+                    ),
+                    remediation=_remediation(
+                        fr_expl="p=none ne bloque rien; le domaine reste usurpable.",
+                        en_expl="p=none blocks nothing; the domain remains spoofable.",
+                        fr_steps="Passer progressivement a p=quarantine puis p=reject.",
+                        en_steps="Progressively move to p=quarantine then p=reject.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-6.3",
+                    ),
+                    score=-6,
+                )
+            )
 
         if not subpolicy and policy in ("reject", "quarantine"):
-            findings.append(_finding(
-                finding_id="dmarc_subpolicy_missing",
-                severity="HIGH",
-                title_fr="DMARC: sp= absent (sous-domaines non couverts)",
-                title_en="DMARC: sp= missing (subdomains uncovered)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.85,
-                    rtt_ms=dmarc_rtt,
-                    raw=dmarc_record.encode("utf-8", errors="replace")[:512],
-                    metadata={"domain": domain, "policy": policy},
-                ),
-                remediation=_remediation(
-                    fr_expl="Sans sp=, les sous-domaines heritent de p= mais ne sont pas explicitement couverts.",
-                    en_expl="Without sp=, subdomains inherit p= but are not explicitly covered.",
-                    fr_steps="Ajouter sp=reject pour verrouiller les sous-domaines.",
-                    en_steps="Add sp=reject to lock down subdomains.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-6.3",
-                ),
-                score=-4,
-            ))
+            findings.append(
+                _finding(
+                    finding_id="dmarc_subpolicy_missing",
+                    severity="HIGH",
+                    title_fr="DMARC: sp= absent (sous-domaines non couverts)",
+                    title_en="DMARC: sp= missing (subdomains uncovered)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.85,
+                        rtt_ms=dmarc_rtt,
+                        raw=dmarc_record.encode("utf-8", errors="replace")[:512],
+                        metadata={"domain": domain, "policy": policy},
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Sans sp=, les sous-domaines heritent de p= mais ne sont pas explicitement couverts.",
+                        en_expl="Without sp=, subdomains inherit p= but are not explicitly covered.",
+                        fr_steps="Ajouter sp=reject pour verrouiller les sous-domaines.",
+                        en_steps="Add sp=reject to lock down subdomains.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-6.3",
+                    ),
+                    score=-4,
+                )
+            )
 
         if pct < 100:
-            findings.append(_finding(
-                finding_id="dmarc_partial_enforcement",
-                severity="LOW",
-                title_fr=f"DMARC: pct={pct} (application partielle)",
-                title_en=f"DMARC: pct={pct} (partial enforcement)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=dmarc_rtt,
-                    raw=dmarc_record.encode("utf-8", errors="replace")[:512],
-                    metadata={"domain": domain, "pct": pct},
-                ),
-                remediation=_remediation(
-                    fr_expl="pct<100 laisse passer une fraction du trafic sans application.",
-                    en_expl="pct<100 lets a fraction of traffic bypass enforcement.",
-                    fr_steps="Monter progressivement a pct=100 une fois le reporting stabilise.",
-                    en_steps="Gradually ramp pct to 100 once reporting is stable.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-6.3",
-                ),
-                score=-2,
-            ))
+            findings.append(
+                _finding(
+                    finding_id="dmarc_partial_enforcement",
+                    severity="LOW",
+                    title_fr=f"DMARC: pct={pct} (application partielle)",
+                    title_en=f"DMARC: pct={pct} (partial enforcement)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=dmarc_rtt,
+                        raw=dmarc_record.encode("utf-8", errors="replace")[:512],
+                        metadata={"domain": domain, "pct": pct},
+                    ),
+                    remediation=_remediation(
+                        fr_expl="pct<100 laisse passer une fraction du trafic sans application.",
+                        en_expl="pct<100 lets a fraction of traffic bypass enforcement.",
+                        fr_steps="Monter progressivement a pct=100 une fois le reporting stabilise.",
+                        en_steps="Gradually ramp pct to 100 once reporting is stable.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-6.3",
+                    ),
+                    score=-2,
+                )
+            )
 
         if adkim == "r" or aspf == "r":
-            findings.append(_finding(
-                finding_id="dmarc_alignment_relaxed",
-                severity="INFO",
-                title_fr=f"DMARC: alignement relache (adkim={adkim}, aspf={aspf})",
-                title_en=f"DMARC: relaxed alignment (adkim={adkim}, aspf={aspf})",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=dmarc_rtt,
-                    raw=dmarc_record.encode("utf-8", errors="replace")[:512],
-                    metadata={
-                        "domain": domain,
-                        "adkim": adkim,
-                        "aspf": aspf,
-                        "rua": rua,
-                        "ruf": ruf,
-                    },
-                ),
-                remediation=_remediation(
-                    fr_expl="L'alignement strict (s) couvre les sous-domaines exacts seulement.",
-                    en_expl="Strict alignment (s) only covers exact subdomains.",
-                    fr_steps="Passer adkim=s et aspf=s pour renforcer l'anti-spoof.",
-                    en_steps="Switch adkim=s and aspf=s to harden anti-spoof.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-3.1",
-                ),
-                score=0,
-            ))
+            findings.append(
+                _finding(
+                    finding_id="dmarc_alignment_relaxed",
+                    severity="INFO",
+                    title_fr=f"DMARC: alignement relache (adkim={adkim}, aspf={aspf})",
+                    title_en=f"DMARC: relaxed alignment (adkim={adkim}, aspf={aspf})",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=dmarc_rtt,
+                        raw=dmarc_record.encode("utf-8", errors="replace")[:512],
+                        metadata={
+                            "domain": domain,
+                            "adkim": adkim,
+                            "aspf": aspf,
+                            "rua": rua,
+                            "ruf": ruf,
+                        },
+                    ),
+                    remediation=_remediation(
+                        fr_expl="L'alignement strict (s) couvre les sous-domaines exacts seulement.",
+                        en_expl="Strict alignment (s) only covers exact subdomains.",
+                        fr_steps="Passer adkim=s et aspf=s pour renforcer l'anti-spoof.",
+                        en_steps="Switch adkim=s and aspf=s to harden anti-spoof.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc7489#section-3.1",
+                    ),
+                    score=0,
+                )
+            )
 
     return findings
 
@@ -1276,6 +1347,7 @@ async def probe_spf_dkim_dmarc_deep(
 # ---------------------------------------------------------------------------
 # Probe 3: MTA-STS, TLS-RPT, DANE/TLSA
 # ---------------------------------------------------------------------------
+
 
 def _parse_mta_sts_policy(text: str) -> dict[str, Any]:
     """Parse un fichier policy MTA-STS (version, mode, mx, max_age)."""
@@ -1475,8 +1547,10 @@ async def probe_mta_sts_dane_rpt(
             aimd.on_success()
             try:
                 ehlo = await _smtp_cmd(
-                    probe_session.reader, probe_session.writer,
-                    b"EHLO domainrecon.audit\r\n", timeout,
+                    probe_session.reader,
+                    probe_session.writer,
+                    b"EHLO domainrecon.audit\r\n",
+                    timeout,
                 )
                 caps = _parse_ehlo_caps(ehlo.received)
                 starttls_announced = bool(caps.get("starttls"))
@@ -1487,61 +1561,65 @@ async def probe_mta_sts_dane_rpt(
 
     if not sts_id_record and not sts_policy.get("mode"):
         if starttls_announced:
-            findings.append(_finding(
-                finding_id="mta_sts_absent",
-                severity="MEDIUM",
-                title_fr="MTA-STS absent alors que le MX expose STARTTLS",
-                title_en="MTA-STS missing while MX advertises STARTTLS",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.85,
-                    rtt_ms=sts_rtt,
-                    raw=(sts_raw or raw_body)[:512],
-                    metadata={
-                        "domain": domain,
-                        "mx": mx_host_zero,
-                        "txt_id": sts_id_record,
-                        "http_status": status,
-                    },
-                ),
-                remediation=_remediation(
-                    fr_expl="Sans MTA-STS, le downgrade STARTTLS est trivial par un attaquant actif.",
-                    en_expl="Without MTA-STS, STARTTLS downgrade is trivial for an active attacker.",
-                    fr_steps="Publier _mta-sts.<domain> TXT + /.well-known/mta-sts.txt (mode=enforce).",
-                    en_steps="Publish _mta-sts.<domain> TXT + /.well-known/mta-sts.txt (mode=enforce).",
-                    snippet="version: STSv1\nmode: enforce\nmx: mx.example.com\nmax_age: 604800\n",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc8461",
-                ),
-                score=-4,
-            ))
+            findings.append(
+                _finding(
+                    finding_id="mta_sts_absent",
+                    severity="MEDIUM",
+                    title_fr="MTA-STS absent alors que le MX expose STARTTLS",
+                    title_en="MTA-STS missing while MX advertises STARTTLS",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.85,
+                        rtt_ms=sts_rtt,
+                        raw=(sts_raw or raw_body)[:512],
+                        metadata={
+                            "domain": domain,
+                            "mx": mx_host_zero,
+                            "txt_id": sts_id_record,
+                            "http_status": status,
+                        },
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Sans MTA-STS, le downgrade STARTTLS est trivial par un attaquant actif.",
+                        en_expl="Without MTA-STS, STARTTLS downgrade is trivial for an active attacker.",
+                        fr_steps="Publier _mta-sts.<domain> TXT + /.well-known/mta-sts.txt (mode=enforce).",
+                        en_steps="Publish _mta-sts.<domain> TXT + /.well-known/mta-sts.txt (mode=enforce).",
+                        snippet="version: STSv1\nmode: enforce\nmx: mx.example.com\nmax_age: 604800\n",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc8461",
+                    ),
+                    score=-4,
+                )
+            )
     else:
         mode = sts_policy.get("mode", "")
         if mode == "testing":
-            findings.append(_finding(
-                finding_id="mta_sts_testing_mode",
-                severity="MEDIUM",
-                title_fr="MTA-STS en mode testing (non applique)",
-                title_en="MTA-STS in testing mode (not enforced)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=0.0,
-                    raw=raw_body,
-                    metadata={
-                        "domain": domain,
-                        "policy": sts_policy,
-                        "txt_id": sts_id_record,
-                    },
-                ),
-                remediation=_remediation(
-                    fr_expl="En testing, les echecs sont rapportes mais pas bloques.",
-                    en_expl="In testing, failures are reported but not blocked.",
-                    fr_steps="Passer mode: enforce apres validation du reporting.",
-                    en_steps="Switch mode: enforce after reporting validation.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc8461#section-5",
-                ),
-                score=-4,
-            ))
+            findings.append(
+                _finding(
+                    finding_id="mta_sts_testing_mode",
+                    severity="MEDIUM",
+                    title_fr="MTA-STS en mode testing (non applique)",
+                    title_en="MTA-STS in testing mode (not enforced)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=0.0,
+                        raw=raw_body,
+                        metadata={
+                            "domain": domain,
+                            "policy": sts_policy,
+                            "txt_id": sts_id_record,
+                        },
+                    ),
+                    remediation=_remediation(
+                        fr_expl="En testing, les echecs sont rapportes mais pas bloques.",
+                        en_expl="In testing, failures are reported but not blocked.",
+                        fr_steps="Passer mode: enforce apres validation du reporting.",
+                        en_steps="Switch mode: enforce after reporting validation.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc8461#section-5",
+                    ),
+                    score=-4,
+                )
+            )
 
     # --- TLS-RPT ---
     await aimd.acquire(stealth)
@@ -1552,27 +1630,29 @@ async def probe_mta_sts_dane_rpt(
         aimd.on_throttle_or_drop()
     rpt_record = next((t for t in rpt_txts if t.lower().startswith("v=tlsrptv1")), None)
     if not rpt_record:
-        findings.append(_finding(
-            finding_id="tls_rpt_absent",
-            severity="LOW",
-            title_fr="TLS-RPT absent (_smtp._tls)",
-            title_en="TLS-RPT missing (_smtp._tls)",
-            evidence=_make_evidence(
-                kind=EvidenceKind.OBSERVED,
-                confidence=0.9,
-                rtt_ms=rpt_rtt,
-                raw=rpt_raw,
-                metadata={"domain": domain},
-            ),
-            remediation=_remediation(
-                fr_expl="Sans TLS-RPT, aucune visibilite sur les echecs TLS.",
-                en_expl="Without TLS-RPT, no visibility on TLS failures.",
-                fr_steps="Publier v=TLSRPTv1; rua=mailto:tlsrpt@domain.",
-                en_steps="Publish v=TLSRPTv1; rua=mailto:tlsrpt@domain.",
-                doc_url="https://datatracker.ietf.org/doc/html/rfc8460",
-            ),
-            score=-1,
-        ))
+        findings.append(
+            _finding(
+                finding_id="tls_rpt_absent",
+                severity="LOW",
+                title_fr="TLS-RPT absent (_smtp._tls)",
+                title_en="TLS-RPT missing (_smtp._tls)",
+                evidence=_make_evidence(
+                    kind=EvidenceKind.OBSERVED,
+                    confidence=0.9,
+                    rtt_ms=rpt_rtt,
+                    raw=rpt_raw,
+                    metadata={"domain": domain},
+                ),
+                remediation=_remediation(
+                    fr_expl="Sans TLS-RPT, aucune visibilite sur les echecs TLS.",
+                    en_expl="Without TLS-RPT, no visibility on TLS failures.",
+                    fr_steps="Publier v=TLSRPTv1; rua=mailto:tlsrpt@domain.",
+                    en_steps="Publish v=TLSRPTv1; rua=mailto:tlsrpt@domain.",
+                    doc_url="https://datatracker.ietf.org/doc/html/rfc8460",
+                ),
+                score=-1,
+            )
+        )
 
     # --- DANE/TLSA ---
     for pref, mx_host in mx_list:
@@ -1589,31 +1669,33 @@ async def probe_mta_sts_dane_rpt(
             continue
 
         if tlsa_records and not ad_bit:
-            findings.append(_finding(
-                finding_id=f"dane_tlsa_no_dnssec_{mx_host}",
-                severity="HIGH",
-                title_fr=f"TLSA sur {mx_host} sans DNSSEC (AD=0)",
-                title_en=f"TLSA on {mx_host} without DNSSEC (AD=0)",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=0.0,
-                    raw=tlsa_raw,
-                    metadata={
-                        "mx": mx_host,
-                        "tlsa_name": tlsa_name,
-                        "records": len(tlsa_records),
-                    },
-                ),
-                remediation=_remediation(
-                    fr_expl="TLSA sans DNSSEC signe est inutilisable; vulnerable aux reponses forgees.",
-                    en_expl="TLSA without DNSSEC is unusable; vulnerable to forged responses.",
-                    fr_steps="Activer DNSSEC sur la zone et republier les TLSA signees.",
-                    en_steps="Enable DNSSEC on the zone and republish signed TLSA records.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc7671",
-                ),
-                score=-4,
-            ))
+            findings.append(
+                _finding(
+                    finding_id=f"dane_tlsa_no_dnssec_{mx_host}",
+                    severity="HIGH",
+                    title_fr=f"TLSA sur {mx_host} sans DNSSEC (AD=0)",
+                    title_en=f"TLSA on {mx_host} without DNSSEC (AD=0)",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=0.0,
+                        raw=tlsa_raw,
+                        metadata={
+                            "mx": mx_host,
+                            "tlsa_name": tlsa_name,
+                            "records": len(tlsa_records),
+                        },
+                    ),
+                    remediation=_remediation(
+                        fr_expl="TLSA sans DNSSEC signe est inutilisable; vulnerable aux reponses forgees.",
+                        en_expl="TLSA without DNSSEC is unusable; vulnerable to forged responses.",
+                        fr_steps="Activer DNSSEC sur la zone et republier les TLSA signees.",
+                        en_steps="Enable DNSSEC on the zone and republish signed TLSA records.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc7671",
+                    ),
+                    score=-4,
+                )
+            )
 
         # Compare STARTTLS cert vs TLSA.
         await aimd.acquire(stealth)
@@ -1631,34 +1713,36 @@ async def probe_mta_sts_dane_rpt(
                 break
 
         if not matched_any:
-            findings.append(_finding(
-                finding_id=f"dane_tlsa_mismatch_{mx_host}",
-                severity="HIGH",
-                title_fr=f"DANE mismatch sur {mx_host}: TLSA ne correspond pas au cert",
-                title_en=f"DANE mismatch on {mx_host}: TLSA does not match live cert",
-                evidence=_make_evidence(
-                    kind=EvidenceKind.OBSERVED,
-                    confidence=0.9,
-                    rtt_ms=0.0,
-                    raw=leaf_der[:512] if leaf_der else spki_der[:512],
-                    metadata={
-                        "mx": mx_host,
-                        "preference": pref,
-                        "tlsa_count": len(tlsa_records),
-                        "leaf_bytes": len(leaf_der),
-                        "spki_bytes": len(spki_der),
-                        "ad_bit": ad_bit,
-                    },
-                ),
-                remediation=_remediation(
-                    fr_expl="Le cert servi ne correspond a aucun TLSA; les validateurs DANE vont rejeter.",
-                    en_expl="The served cert matches no TLSA; DANE validators will reject.",
-                    fr_steps="Regenerer le TLSA (usage=3, selector=1, mtype=1) a partir du cert actif.",
-                    en_steps="Regenerate TLSA (usage=3, selector=1, mtype=1) from the active cert.",
-                    doc_url="https://datatracker.ietf.org/doc/html/rfc6698",
-                ),
-                score=-4,
-            ))
+            findings.append(
+                _finding(
+                    finding_id=f"dane_tlsa_mismatch_{mx_host}",
+                    severity="HIGH",
+                    title_fr=f"DANE mismatch sur {mx_host}: TLSA ne correspond pas au cert",
+                    title_en=f"DANE mismatch on {mx_host}: TLSA does not match live cert",
+                    evidence=_make_evidence(
+                        kind=EvidenceKind.OBSERVED,
+                        confidence=0.9,
+                        rtt_ms=0.0,
+                        raw=leaf_der[:512] if leaf_der else spki_der[:512],
+                        metadata={
+                            "mx": mx_host,
+                            "preference": pref,
+                            "tlsa_count": len(tlsa_records),
+                            "leaf_bytes": len(leaf_der),
+                            "spki_bytes": len(spki_der),
+                            "ad_bit": ad_bit,
+                        },
+                    ),
+                    remediation=_remediation(
+                        fr_expl="Le cert servi ne correspond a aucun TLSA; les validateurs DANE vont rejeter.",
+                        en_expl="The served cert matches no TLSA; DANE validators will reject.",
+                        fr_steps="Regenerer le TLSA (usage=3, selector=1, mtype=1) a partir du cert actif.",
+                        en_steps="Regenerate TLSA (usage=3, selector=1, mtype=1) from the active cert.",
+                        doc_url="https://datatracker.ietf.org/doc/html/rfc6698",
+                    ),
+                    score=-4,
+                )
+            )
 
     return findings
 

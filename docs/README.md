@@ -12,7 +12,8 @@
 
 | Page | Contenu |
 |---|---|
-| [Modules](modules.md) | Les 84 modules par famille, avec leur catégorie et leurs clés d'API. |
+| [Modules](modules.md) | Les 85 modules par famille, avec leur catégorie et leurs clés d'API. |
+| [Moteur v2](v2-guide.md) | Scan v2, plafond de furtivité, laboratoire, rapports, mise à jour. |
 | [Score de sécurité](score.md) | Barème, couverture, pénalités et plafond de la note. |
 | [Clés d'API](cles-api.md) | Services pris en charge, où obtenir une clé, gratuite ou non. |
 | [Surveillance et alertes](surveillance.md) | Scans réguliers, règles d'alerte, canaux, tâche système. |
@@ -29,8 +30,10 @@
 |---|---|
 | [Architecture](architecture.md) | Schéma, déroulé d'un scan, organisation du dépôt. |
 | [Développement](developpement.md) | Lancer depuis les sources, tests, construction des livrables. |
+| [Fusion v1 / v2](v1-v2-fusion.md) | Document de travail : convergence des deux moteurs. |
 | [Contrat des modules](contrat-modules.md) | Règles pour écrire ou reprendre un module de scan. |
 | [Publier une version](publication.md) | Tag, workflow de publication, release brouillon. |
+| [Notes de version 1.1.0](releases/1.1.0.md) | Texte de la release 1.1.0. |
 | [Notes de version 1.0.0](releases/1.0.0.md) | Texte de la release 1.0.0. |
 | [Journal des modifications](../CHANGELOG.md) | Historique des versions. |
 | [Contribuer](../CONTRIBUTING.md) | Tickets, demandes de fusion, conventions. |

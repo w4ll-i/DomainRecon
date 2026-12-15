@@ -10,7 +10,7 @@ WebKitGTK sous Linux) ou le navigateur affiche l'interface.
 flowchart LR
     UI["Interface React<br/>(fenêtre native ou navigateur)"] -- "HTTP local, SSE" --> API["API FastAPI<br/>127.0.0.1"]
     CLI["Ligne de commande<br/>domainrecon scan, batch…"] --> SCAN
-    API --> SCAN["Scanner<br/>registre de 84 modules"]
+    API --> SCAN["Scanner<br/>registre de 85 modules"]
     API --> MON["Surveillance<br/>planificateur, alertes"]
     MON --> SCAN
     SCAN --> DB[("SQLite<br/>dossier des données")]

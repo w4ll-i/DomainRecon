@@ -25,6 +25,7 @@ Limites du parseur regex HTML :
 - Un script sans attribut src (inline) est ignore volontairement : SRI
   ne s'applique qu'aux sous-ressources chargees via URL.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -90,6 +91,7 @@ _EMPTY_REMEDIATION = RemediationSpec(
 # MurmurHash3 32-bit (pure Python, mmh3-compatible, favicon pivot)
 # ---------------------------------------------------------------------------
 
+
 def murmur3_32(key: bytes, seed: int = 0) -> int:
     """MurmurHash3 x86 32-bit, signe (compatible mmh3.hash() de Shodan).
 
@@ -106,12 +108,7 @@ def murmur3_32(key: bytes, seed: int = 0) -> int:
     # Corps : blocs de 4 octets little-endian.
     for i in range(nblocks):
         off = i * 4
-        k1 = (
-            key[off]
-            | (key[off + 1] << 8)
-            | (key[off + 2] << 16)
-            | (key[off + 3] << 24)
-        )
+        k1 = key[off] | (key[off + 1] << 8) | (key[off + 2] << 16) | (key[off + 3] << 24)
         k1 = (k1 * c1) & 0xFFFFFFFF
         k1 = ((k1 << 15) | (k1 >> 17)) & 0xFFFFFFFF
         k1 = (k1 * c2) & 0xFFFFFFFF
@@ -158,6 +155,7 @@ def _favicon_mmh3_payload(raw: bytes) -> bytes:
 # ---------------------------------------------------------------------------
 # httpx lazy import : fallback sur erreur pour rester fail-closed
 # ---------------------------------------------------------------------------
+
 
 def _import_httpx() -> Any:
     """Import differe d'httpx ; retourne None si indisponible."""
@@ -457,11 +455,7 @@ async def probe_backend_waf_edge(
     if sample_rtts:
         ordered = sorted(sample_rtts)
         mid = len(ordered) // 2
-        rtt_median = (
-            ordered[mid]
-            if len(ordered) % 2 == 1
-            else 0.5 * (ordered[mid - 1] + ordered[mid])
-        )
+        rtt_median = ordered[mid] if len(ordered) % 2 == 1 else 0.5 * (ordered[mid - 1] + ordered[mid])
 
     pool_evidence = Evidence(
         kind=EvidenceKind.INFERRED,
@@ -514,16 +508,8 @@ async def probe_backend_waf_edge(
             "canaries_sent": list(_WAF_CANARIES),
         },
     )
-    title_fr = (
-        f"Empreinte WAF : {waf_vendor}"
-        if waf_vendor
-        else "Aucune empreinte WAF reconnue"
-    )
-    title_en = (
-        f"WAF fingerprint: {waf_vendor}"
-        if waf_vendor
-        else "No WAF fingerprint recognised"
-    )
+    title_fr = f"Empreinte WAF : {waf_vendor}" if waf_vendor else "Aucune empreinte WAF reconnue"
+    title_en = f"WAF fingerprint: {waf_vendor}" if waf_vendor else "No WAF fingerprint recognised"
     findings.append(
         Finding(
             module_id=_MODULE_ID,
@@ -542,6 +528,7 @@ async def probe_backend_waf_edge(
 # ---------------------------------------------------------------------------
 # F2 : probe_origin_favicon_hunt
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class _CTCacheRow:
@@ -596,9 +583,7 @@ def _san_contains(cert_pem_or_der: bytes, target: str) -> bool:
         target_l = target.lower()
         # SAN DNS
         try:
-            san = cert.extensions.get_extension_for_oid(
-                x509.OID_SUBJECT_ALTERNATIVE_NAME
-            ).value
+            san = cert.extensions.get_extension_for_oid(x509.OID_SUBJECT_ALTERNATIVE_NAME).value
             for name in san.get_values_for_type(x509.DNSName):
                 nl = name.lower()
                 if nl == target_l:
@@ -726,9 +711,7 @@ async def probe_origin_favicon_hunt(
     if httpx is None:
         return findings
 
-    favicon_raw, cdn_root, cdn_server = await _fetch_cdn_favicon(
-        httpx, target_domain, aimd, stealth
-    )
+    favicon_raw, cdn_root, cdn_server = await _fetch_cdn_favicon(httpx, target_domain, aimd, stealth)
     if not favicon_raw:
         return findings
 
@@ -774,9 +757,7 @@ async def probe_origin_favicon_hunt(
         return findings
 
     for row in rows:
-        direct_root, cert_der = await _fetch_direct_ip(
-            httpx, row.ip, target_domain, aimd, stealth
-        )
+        direct_root, cert_der = await _fetch_direct_ip(httpx, row.ip, target_domain, aimd, stealth)
         if direct_root:
             direct_sha1 = _sha1_prefix(direct_root)
             if direct_sha1 == cdn_sha1 and cdn_sha1:
@@ -832,7 +813,7 @@ async def probe_origin_favicon_hunt(
                             ),
                             config_snippet=(
                                 "# nginx : exiger un header shared-secret du CDN\n"
-                                "if ($http_x_cdn_secret != \"<rotated>\") { return 403; }\n"
+                                'if ($http_x_cdn_secret != "<rotated>") { return 403; }\n'
                             ),
                             doc_url="https://developers.cloudflare.com/fundamentals/basic-tasks/protect-your-origin-server/",
                         ),
@@ -904,15 +885,9 @@ async def probe_origin_favicon_hunt(
 # ---------------------------------------------------------------------------
 
 # Regex HTML minimale. Limites documentees dans le docstring du module.
-_SCRIPT_RE = re.compile(
-    rb"<script\b([^>]*)>", re.IGNORECASE | re.DOTALL
-)
-_LINK_RE = re.compile(
-    rb"<link\b([^>]*)>", re.IGNORECASE | re.DOTALL
-)
-_ATTR_RE = re.compile(
-    rb"""([a-zA-Z_:][\w:.\-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))"""
-)
+_SCRIPT_RE = re.compile(rb"<script\b([^>]*)>", re.IGNORECASE | re.DOTALL)
+_LINK_RE = re.compile(rb"<link\b([^>]*)>", re.IGNORECASE | re.DOTALL)
+_ATTR_RE = re.compile(rb"""([a-zA-Z_:][\w:.\-]*)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))""")
 _CSP_NONCE_RE = re.compile(r"'nonce-([^']+)'", re.IGNORECASE)
 _CANVAS_FINGERPRINTING_MARKERS: tuple[str, ...] = (
     "/canvas-fingerprint/",
@@ -1118,8 +1093,7 @@ async def probe_csp_supply_cookie(
                         "target_url": target_url,
                         "csp_header": csp_header[:1024],
                         "nonce_entropies": [
-                            {"nonce": n[:16], "bits": round(b, 2)}
-                            for n, b in nonce_entropies
+                            {"nonce": n[:16], "bits": round(b, 2)} for n, b in nonce_entropies
                         ],
                         "reasons": reasons,
                     },
@@ -1169,7 +1143,11 @@ async def probe_csp_supply_cookie(
             third_party_missing.append({"tag": "script", "src": src[:256]})
             continue
         integrity = attrs["integrity"].lower()
-        if not (integrity.startswith("sha256-") or integrity.startswith("sha384-") or integrity.startswith("sha512-")):
+        if not (
+            integrity.startswith("sha256-")
+            or integrity.startswith("sha384-")
+            or integrity.startswith("sha512-")
+        ):
             third_party_missing.append({"tag": "script", "src": src[:256]})
     for match in _LINK_RE.finditer(body_bytes):
         attrs = _parse_attrs(match.group(1))
@@ -1230,8 +1208,8 @@ async def probe_csp_supply_cookie(
                         ),
                     ),
                     config_snippet=(
-                        "<script src=\"https://cdn.example/x.js\" "
-                        "integrity=\"sha384-<base64>\" crossorigin=\"anonymous\"></script>\n"
+                        '<script src="https://cdn.example/x.js" '
+                        'integrity="sha384-<base64>" crossorigin="anonymous"></script>\n'
                     ),
                     doc_url="https://developer.mozilla.org/docs/Web/Security/Subresource_Integrity",
                 ),
@@ -1379,8 +1357,7 @@ async def probe_csp_supply_cookie(
                         ),
                     ),
                     config_snippet=(
-                        "Set-Cookie: __Host-sid=<rand>; Secure; HttpOnly; "
-                        "SameSite=Lax; Path=/\n"
+                        "Set-Cookie: __Host-sid=<rand>; Secure; HttpOnly; SameSite=Lax; Path=/\n"
                     ),
                     doc_url="https://developer.mozilla.org/docs/Web/HTTP/Headers/Set-Cookie",
                 ),

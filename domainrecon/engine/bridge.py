@@ -9,6 +9,7 @@ Deterministe : pas de time.time() dans les chemins calcules. Fail closed :
 toute import ou lookup qui echoue retombe sur un skip trace, jamais une
 exception propagee hors du bridge.
 """
+
 from __future__ import annotations
 
 import importlib
@@ -128,6 +129,7 @@ def resolve_stealth_ceiling(
 # Construction du contexte moteur depuis le contexte scanner
 # ---------------------------------------------------------------------------
 
+
 async def build_engine_context(
     scanner_ctx: Any,
     stealth: StealthLevel,
@@ -159,6 +161,7 @@ async def build_engine_context(
 # Serialisation d'un Finding v2 vers dict scanner-friendly
 # ---------------------------------------------------------------------------
 
+
 def _bilingual_pick(obj: Any, lang: str) -> Any:
     """Retourne la variante langue d'un BilingualText, fallback vers fr."""
     if obj is None:
@@ -188,9 +191,7 @@ def finding_to_result_dict(finding: Any, lang: str = "fr") -> dict[str, Any]:
     }
     if remediation is not None:
         remediation_payload = {
-            "explanation": _bilingual_pick(
-                getattr(remediation, "explanation", None), lang
-            ),
+            "explanation": _bilingual_pick(getattr(remediation, "explanation", None), lang),
             "steps": _bilingual_pick(getattr(remediation, "steps", None), lang),
             "config_snippet": getattr(remediation, "config_snippet", ""),
             "doc_url": getattr(remediation, "doc_url", ""),
@@ -210,6 +211,7 @@ def finding_to_result_dict(finding: Any, lang: str = "fr") -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Groupement par famille scanner
 # ---------------------------------------------------------------------------
+
 
 def group_findings_by_scanner_family(
     findings: list[Any],
@@ -237,6 +239,7 @@ def group_findings_by_scanner_family(
 # Agregation des impacts de score
 # ---------------------------------------------------------------------------
 
+
 def aggregate_score_impact(findings: list[Any]) -> int:
     """Somme les score_impact des findings, plancher a -100.
 
@@ -257,6 +260,7 @@ def aggregate_score_impact(findings: list[Any]) -> int:
 # ---------------------------------------------------------------------------
 # Compilation d'un resultat compatible scanner
 # ---------------------------------------------------------------------------
+
 
 def compile_v2_result(
     findings: list[Any],
@@ -355,6 +359,7 @@ def _resolve_callable(
 # Filtrage du registre
 # ---------------------------------------------------------------------------
 
+
 def _filter_registry(
     base_registry: ModuleRegistry,
     module_filter: tuple[str, ...] | None,
@@ -373,6 +378,7 @@ def _filter_registry(
 # ---------------------------------------------------------------------------
 # Entree principale : execution complete du DAG v2
 # ---------------------------------------------------------------------------
+
 
 async def run_v2_dag(
     scanner_ctx: Any,
@@ -394,9 +400,7 @@ async def run_v2_dag(
     skipped_imports: set[str] = set()
     callables: dict[str, ModuleCallable] = {}
     for spec in registry.all_specs():
-        resolved = _resolve_callable(
-            spec.callable_name, module_cache, skipped_imports
-        )
+        resolved = _resolve_callable(spec.callable_name, module_cache, skipped_imports)
         if resolved is not None:
             callables[spec.module_id] = resolved
 

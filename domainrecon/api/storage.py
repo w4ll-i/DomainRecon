@@ -300,10 +300,7 @@ def _derive_v2_columns(result: dict) -> dict:
             findings_list = [f for f in raw_findings if isinstance(f, dict)]
 
         # Shims : group_findings_by_scanner_family lit module_id via getattr.
-        shims = [
-            SimpleNamespace(module_id=str(f.get("module_id") or ""), _src=f)
-            for f in findings_list
-        ]
+        shims = [SimpleNamespace(module_id=str(f.get("module_id") or ""), _src=f) for f in findings_list]
         grouped_shims = group_findings_by_scanner_family(shims, DEFAULT_REGISTRY)
         grouped: dict[str, list[dict]] = {
             family: [s._src for s in items] for family, items in grouped_shims.items()

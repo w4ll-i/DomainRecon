@@ -8,6 +8,7 @@ Deux sondes pures in-memory, sans IO reseau.
 Les deux sondes consomment les donnees produites par les modules precedents
 (context.graph, context.findings). Fail-closed, deterministe, stdlib-only.
 """
+
 from __future__ import annotations
 
 import math
@@ -69,6 +70,7 @@ _CLOCK_SKEW_WINDOW_PPM = 2.0
 # Helpers de fabrication d'Evidence, Finding et Remediation
 # ---------------------------------------------------------------------------
 
+
 def _blank_evidence(
     kind: EvidenceKind,
     confidence: float,
@@ -113,11 +115,7 @@ def _finding(
     score_override: int | None = None,
 ) -> Finding:
     """Fabrique un Finding dans le module corr_hunter."""
-    score = (
-        _SEVERITY_SCORE.get(severity, 0)
-        if score_override is None
-        else int(score_override)
-    )
+    score = _SEVERITY_SCORE.get(severity, 0) if score_override is None else int(score_override)
     return Finding(
         module_id=_MODULE_ID,
         finding_id=finding_id,
@@ -132,6 +130,7 @@ def _finding(
 # ---------------------------------------------------------------------------
 # Helpers de traversee du graphe
 # ---------------------------------------------------------------------------
+
 
 def _candidate_names(node_id: str, attrs: dict[str, Any]) -> set[str]:
     """Retourne l'ensemble des noms FQDN normalises associes a un noeud.
@@ -200,6 +199,7 @@ def _attr_str(attrs: dict[str, Any], *keys: str) -> str:
 # R1 : Prise de controle de sous-domaine via CNAME dangling
 # ---------------------------------------------------------------------------
 
+
 def _r1_takeover(graph: SurfaceGraph) -> Iterable[Finding]:
     """Repere les CNAME vers un fournisseur connu sans A/AAAA correspondant."""
     resolved_hosts: set[str] = set()
@@ -258,12 +258,8 @@ def _r1_takeover(graph: SurfaceGraph) -> Iterable[Finding]:
                     "The CNAME points to a provider target without an active"
                     " A/AAAA record: a third party could claim the asset."
                 ),
-                fr_steps=(
-                    "Supprimer le CNAME dangling ou re-reclamer la ressource chez le fournisseur."
-                ),
-                en_steps=(
-                    "Remove the dangling CNAME or reclaim the asset at the provider."
-                ),
+                fr_steps=("Supprimer le CNAME dangling ou re-reclamer la ressource chez le fournisseur."),
+                en_steps=("Remove the dangling CNAME or reclaim the asset at the provider."),
                 doc_url="https://owasp.org/www-community/attacks/Subdomain_Takeover",
             ),
         )
@@ -272,6 +268,7 @@ def _r1_takeover(graph: SurfaceGraph) -> Iterable[Finding]:
 # ---------------------------------------------------------------------------
 # R2 : Contournement d'origine derriere un CDN
 # ---------------------------------------------------------------------------
+
 
 def _r2_origin_bypass(graph: SurfaceGraph) -> Iterable[Finding]:
     """Detecte une IP d'origine joignable en direct alors qu'un CDN protege le parent."""
@@ -323,8 +320,7 @@ def _r2_origin_bypass(graph: SurfaceGraph) -> Iterable[Finding]:
                     " du CDN (WAF, bot management, cache)."
                 ),
                 en_expl=(
-                    "The origin IP answers directly, bypassing the CDN edge"
-                    " (WAF, bot management, caching)."
+                    "The origin IP answers directly, bypassing the CDN edge (WAF, bot management, caching)."
                 ),
                 fr_steps=(
                     "Restreindre le pare-feu de l'origine aux plages IP du CDN"
@@ -342,6 +338,7 @@ def _r2_origin_bypass(graph: SurfaceGraph) -> Iterable[Finding]:
 # ---------------------------------------------------------------------------
 # R3 : Chaine DNSSEC incompatible entre DS parent et DNSKEY enfant
 # ---------------------------------------------------------------------------
+
 
 def _r3_dnssec_chain(graph: SurfaceGraph) -> Iterable[Finding]:
     """Repere les zones enfants publiant un DS parent sans DNSKEY correspondant."""
@@ -391,12 +388,8 @@ def _r3_dnssec_chain(graph: SurfaceGraph) -> Iterable[Finding]:
                             "Parent publishes DS but child zone has no matching"
                             " DNSKEY: DNSSEC validation fails downstream."
                         ),
-                        fr_steps=(
-                            "Republier le DNSKEY correspondant ou faire retirer le DS parent."
-                        ),
-                        en_steps=(
-                            "Re-publish the matching DNSKEY or request DS retraction upstream."
-                        ),
+                        fr_steps=("Republier le DNSKEY correspondant ou faire retirer le DS parent."),
+                        en_steps=("Re-publish the matching DNSKEY or request DS retraction upstream."),
                         doc_url="https://datatracker.ietf.org/doc/html/rfc4035",
                     ),
                     score_override=-6,
@@ -406,6 +399,7 @@ def _r3_dnssec_chain(graph: SurfaceGraph) -> Iterable[Finding]:
 # ---------------------------------------------------------------------------
 # R4 : MX dangling, risque de spoofing mail
 # ---------------------------------------------------------------------------
+
 
 def _r4_dangling_mx(graph: SurfaceGraph) -> Iterable[Finding]:
     """Repere les MX dont l'hote cible ne resout plus en A/AAAA."""
@@ -451,12 +445,8 @@ def _r4_dangling_mx(graph: SurfaceGraph) -> Iterable[Finding]:
                     "The MX points to a host that no longer resolves in A/AAAA:"
                     " an attacker can take over the relay and spoof the sender."
                 ),
-                fr_steps=(
-                    "Retirer ou corriger l'enregistrement MX puis publier SPF/DKIM/DMARC stricts."
-                ),
-                en_steps=(
-                    "Remove or fix the MX record and publish strict SPF/DKIM/DMARC."
-                ),
+                fr_steps=("Retirer ou corriger l'enregistrement MX puis publier SPF/DKIM/DMARC stricts."),
+                en_steps=("Remove or fix the MX record and publish strict SPF/DKIM/DMARC."),
                 doc_url="https://datatracker.ietf.org/doc/html/rfc7489",
             ),
             score_override=-4,
@@ -466,6 +456,7 @@ def _r4_dangling_mx(graph: SurfaceGraph) -> Iterable[Finding]:
 # ---------------------------------------------------------------------------
 # R5 : Hote physique partage via clock skew et Server header
 # ---------------------------------------------------------------------------
+
 
 def _r5_shared_infra(graph: SurfaceGraph) -> Iterable[Finding]:
     """Groupe les target_ip qui partagent la derive d'horloge et le Server header."""
@@ -551,6 +542,7 @@ def _r5_shared_infra(graph: SurfaceGraph) -> Iterable[Finding]:
 # R6 : SNI qui diverge du SAN du certificat servi
 # ---------------------------------------------------------------------------
 
+
 def _r6_sni_san(graph: SurfaceGraph) -> Iterable[Finding]:
     """Compare sni et cert_san_match sur les tls_endpoint."""
     for nid, attrs in graph.nodes.items():
@@ -606,6 +598,7 @@ def _r6_sni_san(graph: SurfaceGraph) -> Iterable[Finding]:
 # Sonde 1 : regles d'inference sur le graphe
 # ---------------------------------------------------------------------------
 
+
 async def probe_surface_graph_rules(context: Any) -> list[Finding]:
     """F0 - applique R1..R6 sur context.graph. Fail-closed en liste vide."""
     graph = getattr(context, "graph", None)
@@ -642,6 +635,7 @@ async def probe_surface_graph_rules(context: Any) -> list[Finding]:
 # ---------------------------------------------------------------------------
 # Helpers d'entropie et de gain attendu
 # ---------------------------------------------------------------------------
+
 
 def _entropy(distribution: dict[str, float]) -> float:
     """Entropie de Shannon (bits) sur une distribution brute (renormalisee)."""
@@ -707,6 +701,7 @@ def compute_expected_gain(
 # ---------------------------------------------------------------------------
 # Sonde 2 : pivot par entropie residuelle
 # ---------------------------------------------------------------------------
+
 
 async def probe_uncertainty_hunter(
     context: Any,
@@ -779,17 +774,12 @@ async def probe_uncertainty_hunter(
                         " supplementaire pour reduire l'incertitude."
                     ),
                     en_expl=(
-                        "Residual entropy for this category justifies an extra"
-                        " probe to lower uncertainty."
+                        "Residual entropy for this category justifies an extra probe to lower uncertainty."
                     ),
                     fr_steps=(
-                        f"Executer la sonde {best_id} puis reevaluer l'entropie"
-                        f" de la categorie {category}."
+                        f"Executer la sonde {best_id} puis reevaluer l'entropie de la categorie {category}."
                     ),
-                    en_steps=(
-                        f"Run probe {best_id} then reassess entropy for"
-                        f" category {category}."
-                    ),
+                    en_steps=(f"Run probe {best_id} then reassess entropy for category {category}."),
                     doc_url="",
                 ),
                 score_override=0,

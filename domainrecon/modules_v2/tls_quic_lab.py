@@ -5,6 +5,7 @@ Forge brut d'un ClientHello en pur Python, parseur ServerHello, calcul JA4/JA4S,
 sonde de tolerance GREASE, sentinelle anti-downgrade (RFC 8446), detection ROCA
 (CVE-2017-15361), matrice STARTTLS cleartext, et negociation de version QUIC.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -35,10 +36,22 @@ from domainrecon.engine.core import (
 # Valeurs GREASE (RFC 8701) utilisables dans ciphers, extensions, versions, groups.
 GREASE_VALUES: frozenset[int] = frozenset(
     {
-        0x0A0A, 0x1A1A, 0x2A2A, 0x3A3A,
-        0x4A4A, 0x5A5A, 0x6A6A, 0x7A7A,
-        0x8A8A, 0x9A9A, 0xAAAA, 0xBABA,
-        0xCACA, 0xDADA, 0xEAEA, 0xFAFA,
+        0x0A0A,
+        0x1A1A,
+        0x2A2A,
+        0x3A3A,
+        0x4A4A,
+        0x5A5A,
+        0x6A6A,
+        0x7A7A,
+        0x8A8A,
+        0x9A9A,
+        0xAAAA,
+        0xBABA,
+        0xCACA,
+        0xDADA,
+        0xEAEA,
+        0xFAFA,
     }
 )
 
@@ -47,8 +60,15 @@ DOWNGRADE_SENTINEL_12: bytes = b"\x44\x4f\x57\x4e\x47\x52\x44\x01"
 
 # Signature algorithms modernes (TLS 1.3 + TLS 1.2 compat).
 _SIG_ALGS: list[int] = [
-    0x0403, 0x0804, 0x0401, 0x0503, 0x0805,
-    0x0501, 0x0806, 0x0601, 0x0201,
+    0x0403,
+    0x0804,
+    0x0401,
+    0x0503,
+    0x0805,
+    0x0501,
+    0x0806,
+    0x0601,
+    0x0201,
 ]
 
 # Groupes supportes (x25519, secp256r1, secp384r1).
@@ -64,6 +84,7 @@ _KEYSHARE_SECRET: bytes = b"domainrecon::tls_quic_lab::keyshare::v1"
 # ---------------------------------------------------------------------------
 # Helpers remediation (textes bilingues reutilises)
 # ---------------------------------------------------------------------------
+
 
 def _mk_remediation(
     fr_expl: str,
@@ -94,6 +115,7 @@ _REMEDIATION_INFO = _mk_remediation(
 # ---------------------------------------------------------------------------
 # Encodage brut TLS
 # ---------------------------------------------------------------------------
+
 
 def _u8(value: int) -> bytes:
     """Encode un entier 8-bit non signe."""
@@ -147,6 +169,7 @@ def _profile_resolve(profile_name: str) -> dict[str, Any]:
 # ---------------------------------------------------------------------------
 # Encodeurs d'extensions
 # ---------------------------------------------------------------------------
+
 
 def _ext_server_name(hostname: str) -> bytes:
     """Extension SNI (type 0x0000) pour un hostname de type DNS."""
@@ -217,6 +240,7 @@ def _ext_grease_filler() -> bytes:
 # Forge d'un ClientHello
 # ---------------------------------------------------------------------------
 
+
 def build_client_hello(
     hostname: str,
     profile_name: str,
@@ -283,11 +307,11 @@ def build_client_hello(
     extensions_payload = b"".join(ext_blobs)
 
     body = (
-        _u16(0x0303)                 # client_version = TLS 1.2 pour compat
+        _u16(0x0303)  # client_version = TLS 1.2 pour compat
         + client_random
         + _vector8(session_id)
         + _vector16(cipher_bytes)
-        + _vector8(_u8(0x00))        # compression methods : null uniquement
+        + _vector8(_u8(0x00))  # compression methods : null uniquement
         + _vector16(extensions_payload)
     )
 
@@ -312,6 +336,7 @@ def build_client_hello(
 # Parseur minimal ServerHello
 # ---------------------------------------------------------------------------
 
+
 def parse_server_hello(data: bytes) -> dict:
     """Parse minimal d'un enregistrement TLS ServerHello ou Alert.
 
@@ -334,7 +359,7 @@ def parse_server_hello(data: bytes) -> dict:
     content_type = data[0]
     record_version = (data[1] << 8) | data[2]
     record_len = (data[3] << 8) | data[4]
-    body = data[5:5 + record_len]
+    body = data[5 : 5 + record_len]
     result["record_version"] = record_version
 
     # Alert record (0x15) : capture code pour les sondes de tolerance.
@@ -349,7 +374,7 @@ def parse_server_hello(data: bytes) -> dict:
     hs_type = body[0]
     result["handshake_type"] = hs_type
     hs_len = (body[1] << 16) | (body[2] << 8) | body[3]
-    hs_body = body[4:4 + hs_len]
+    hs_body = body[4 : 4 + hs_len]
     if hs_type != 0x02 or len(hs_body) < 2 + 32 + 1:
         return result
 
@@ -357,7 +382,7 @@ def parse_server_hello(data: bytes) -> dict:
         offset = 0
         server_version = (hs_body[offset] << 8) | hs_body[offset + 1]
         offset += 2
-        server_random = hs_body[offset:offset + 32]
+        server_random = hs_body[offset : offset + 32]
         offset += 32
         session_id_len = hs_body[offset]
         offset += 1
@@ -383,7 +408,7 @@ def parse_server_hello(data: bytes) -> dict:
                 offset += 4
                 if offset + ext_size > ext_end:
                     break
-                ext_data = hs_body[offset:offset + ext_size]
+                ext_data = hs_body[offset : offset + ext_size]
                 offset += ext_size
                 ext_ids.append(ext_type)
 
@@ -394,12 +419,12 @@ def parse_server_hello(data: bytes) -> dict:
                     # ALPN : list length + entry.
                     lst_len = (ext_data[0] << 8) | ext_data[1]
                     if 2 + lst_len <= len(ext_data):
-                        inner = ext_data[2:2 + lst_len]
+                        inner = ext_data[2 : 2 + lst_len]
                         if len(inner) >= 1:
                             name_len = inner[0]
                             if 1 + name_len <= len(inner):
                                 try:
-                                    alpn = inner[1:1 + name_len].decode("ascii", errors="replace")
+                                    alpn = inner[1 : 1 + name_len].decode("ascii", errors="replace")
                                 except Exception:
                                     alpn = None
 
@@ -416,6 +441,7 @@ def parse_server_hello(data: bytes) -> dict:
 # ---------------------------------------------------------------------------
 # Sonde reseau : envoi/reception d'un ClientHello
 # ---------------------------------------------------------------------------
+
 
 async def _tls_roundtrip(
     hostname: str,
@@ -464,6 +490,7 @@ async def _tls_roundtrip(
 # ---------------------------------------------------------------------------
 # Probe 1 : JA4 / JA4S
 # ---------------------------------------------------------------------------
+
 
 async def probe_ja4_ja4s(
     hostname: str,
@@ -546,6 +573,7 @@ async def probe_ja4_ja4s(
 # Probe 2 : tolerance au GREASE et aux fragments
 # ---------------------------------------------------------------------------
 
+
 async def probe_grease_tolerance(
     hostname: str,
     port: int,
@@ -619,6 +647,7 @@ async def probe_grease_tolerance(
 # ---------------------------------------------------------------------------
 # Probe 3 : sentinelle anti-downgrade (RFC 8446 section 4.1.3)
 # ---------------------------------------------------------------------------
+
 
 async def probe_downgrade_sentinel(
     hostname: str,
@@ -695,8 +724,23 @@ async def probe_downgrade_sentinel(
 # ---------------------------------------------------------------------------
 
 _ROCA_PRIMES: tuple[int, ...] = (
-    11, 13, 17, 19, 37, 53, 61, 71, 73, 79,
-    97, 103, 107, 109, 127, 151, 157,
+    11,
+    13,
+    17,
+    19,
+    37,
+    53,
+    61,
+    71,
+    73,
+    79,
+    97,
+    103,
+    107,
+    109,
+    127,
+    151,
+    157,
 )
 
 
@@ -1118,6 +1162,7 @@ async def probe_starttls_matrix(
 # QUIC : encodage varint + Initial GREASE
 # ---------------------------------------------------------------------------
 
+
 def _quic_varint(value: int) -> bytes:
     """Encode un entier RFC 9000 en varint (1, 2, 4 ou 8 octets)."""
     v = max(0, int(value))
@@ -1196,7 +1241,7 @@ def _parse_quic_version_negotiation(data: bytes) -> list[int]:
     offset += scid_len
     versions: list[int] = []
     while offset + 4 <= len(data):
-        versions.append(struct.unpack("!I", data[offset:offset + 4])[0])
+        versions.append(struct.unpack("!I", data[offset : offset + 4])[0])
         offset += 4
     return versions
 
@@ -1238,6 +1283,7 @@ async def _udp_quic_roundtrip(
 # ---------------------------------------------------------------------------
 # Probe 6 : QUIC Version Negotiation
 # ---------------------------------------------------------------------------
+
 
 async def probe_quic_version_negotiation(
     target_ip: str,

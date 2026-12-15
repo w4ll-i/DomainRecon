@@ -5,10 +5,12 @@ utile vient de reports.v2_payload.build_v2_payload. Bilingue fr/en. Pur stdlib.
 Deterministe : aucune lecture d'horloge, aucun time.time_ns ici. Fail closed :
 payload malformee produit une page vide mais structuree.
 """
+
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from html import escape
-from typing import Any, Iterable, Mapping
+from typing import Any
 
 from .v2_payload import GRADE_COLOR, SEVERITY_COLOR
 
@@ -288,6 +290,7 @@ footer{margin-top:3rem;padding-top:.75rem;border-top:1px solid var(--border);
 # Helpers d'echappement et de rendu
 # ---------------------------------------------------------------------------
 
+
 def _e(value: Any) -> str:
     """Echappement HTML tolerant aux None."""
     return escape("" if value is None else str(value), quote=True)
@@ -329,6 +332,7 @@ def _severity_rank(sev: str) -> int:
 
 def _sort_findings(findings: Iterable[Mapping[str, Any]]) -> list[Mapping[str, Any]]:
     """Tri descendant par severite, puis par impact (plus negatif d'abord)."""
+
     def key(entry: Mapping[str, Any]) -> tuple[int, int]:
         sev_rank = _severity_rank(str(entry.get("severity") or "INFO"))
         try:
@@ -336,6 +340,7 @@ def _sort_findings(findings: Iterable[Mapping[str, Any]]) -> list[Mapping[str, A
         except (TypeError, ValueError):
             impact = 0
         return (-sev_rank, impact)
+
     return sorted(findings, key=key)
 
 
@@ -343,19 +348,13 @@ def _sev_badge(sev: str, label: str) -> str:
     """Pastille coloree pour une severite."""
     bg = SEVERITY_COLOR.get(sev, SEVERITY_COLOR["NONE"])
     fg = _SEV_TEXT_COLOR.get(sev, "#ffffff")
-    return (
-        f'<span class="sev-badge" style="background:{_e(bg)};color:{_e(fg)}">'
-        f"{_e(label)}</span>"
-    )
+    return f'<span class="sev-badge" style="background:{_e(bg)};color:{_e(fg)}">{_e(label)}</span>'
 
 
 def _grade_pill(grade: str) -> str:
     """Petite pastille de note pour les cartes de famille."""
     color = GRADE_COLOR.get(grade, GRADE_COLOR["N/A"])
-    return (
-        f'<span class="family-grade" style="background:{_e(color)}">'
-        f"{_e(grade or 'N/A')}</span>"
-    )
+    return f'<span class="family-grade" style="background:{_e(color)}">{_e(grade or "N/A")}</span>'
 
 
 def _steps_html(steps_text: str) -> str:
@@ -372,6 +371,7 @@ def _steps_html(steps_text: str) -> str:
 # ---------------------------------------------------------------------------
 # Blocs de rendu
 # ---------------------------------------------------------------------------
+
 
 def _render_hero(payload: Mapping[str, Any], lang: str) -> str:
     """Encart principal : badge de note + metadonnees d'entete."""
@@ -400,9 +400,7 @@ def _render_hero(payload: Mapping[str, Any], lang: str) -> str:
     if engine:
         rows.append((_label(lang, "engine_version"), engine))
 
-    dl_rows = "".join(
-        f"<dt>{_e(k)}</dt><dd>{_e(v)}</dd>" for k, v in rows
-    )
+    dl_rows = "".join(f"<dt>{_e(k)}</dt><dd>{_e(v)}</dd>" for k, v in rows)
 
     return (
         '<section class="hero">'
@@ -448,15 +446,11 @@ def _render_family_grid(payload: Mapping[str, Any], lang: str) -> str:
                 f'{_e(sev)}<span class="sev-pill-count">&nbsp;{n}</span></span>'
             )
         if not has_any:
-            pills.append(f'<span class="sev-pill sev-pill-empty">0</span>')
+            pills.append('<span class="sev-pill sev-pill-empty">0</span>')
 
         meas_label = _label(lang, "yes") if measured else _label(lang, "no")
-        meas_chip = (
-            f'<span class="chip">{_e(_label(lang, "measured"))}: {_e(meas_label)}</span>'
-        )
-        count_chip = (
-            f'<span class="chip">{_e(_label(lang, "total_findings"))}: {count}</span>'
-        )
+        meas_chip = f'<span class="chip">{_e(_label(lang, "measured"))}: {_e(meas_label)}</span>'
+        count_chip = f'<span class="chip">{_e(_label(lang, "total_findings"))}: {count}</span>'
 
         cards.append(
             '<div class="family-card">'
@@ -472,12 +466,10 @@ def _render_family_grid(payload: Mapping[str, Any], lang: str) -> str:
     unmeasured_block = ""
     if isinstance(unmeasured, list) and unmeasured:
         chips = "".join(f'<span class="chip">{_e(f)}</span>' for f in unmeasured)
-        unmeasured_block = (
-            f"<p class=\"meta\">{_e(_label(lang, 'unmeasured_families'))} : {chips}</p>"
-        )
+        unmeasured_block = f'<p class="meta">{_e(_label(lang, "unmeasured_families"))} : {chips}</p>'
 
     return (
-        f"<section id=\"families\"><h2>{_e(_label(lang, 'families'))}</h2>"
+        f'<section id="families"><h2>{_e(_label(lang, "families"))}</h2>'
         f'<div class="family-grid">{"".join(cards)}</div>'
         f"{unmeasured_block}"
         "</section>"
@@ -497,18 +489,12 @@ def _render_remediation_block(entry: Mapping[str, Any], lang: str) -> str:
 
     parts: list[str] = []
     if explanation:
-        parts.append(
-            f"<h4>{_e(_label(lang, 'explanation'))}</h4>"
-            f"<p>{_e(explanation)}</p>"
-        )
+        parts.append(f"<h4>{_e(_label(lang, 'explanation'))}</h4><p>{_e(explanation)}</p>")
     steps_html = _steps_html(steps)
     if steps_html:
         parts.append(f"<h4>{_e(_label(lang, 'steps'))}</h4>{steps_html}")
     if snippet:
-        parts.append(
-            f"<h4>{_e(_label(lang, 'config_snippet'))}</h4>"
-            f"<pre><code>{_e(snippet)}</code></pre>"
-        )
+        parts.append(f"<h4>{_e(_label(lang, 'config_snippet'))}</h4><pre><code>{_e(snippet)}</code></pre>")
     if doc_url:
         parts.append(
             f"<h4>{_e(_label(lang, 'doc_url'))}</h4>"
@@ -571,22 +557,19 @@ def _render_findings_section(payload: Mapping[str, Any], lang: str) -> str:
         f"<span>{_e(_label(lang, 'finding_id'))}</span>"
         f"<span>{_e(_label(lang, 'severity'))}</span>"
         f"<span>{_e(_label(lang, 'title_col'))}</span>"
-        f"<span class=\"impact\">{_e(_label(lang, 'score_impact'))}</span>"
+        f'<span class="impact">{_e(_label(lang, "score_impact"))}</span>'
         "</div>"
     )
 
     rows = "".join(_render_finding(entry, lang) for entry in _sort_findings(all_entries))
 
-    return (
-        f'<section id="findings">{heading}'
-        f'<div class="findings">{header}{rows}</div>'
-        "</section>"
-    )
+    return f'<section id="findings">{heading}<div class="findings">{header}{rows}</div></section>'
 
 
 # ---------------------------------------------------------------------------
 # Entree publique
 # ---------------------------------------------------------------------------
+
 
 def render_v2_html(payload: Mapping[str, Any] | None, lang: str = "fr") -> bytes:
     """Rend une page HTML autonome a partir d'une charge utile v2.
@@ -619,7 +602,7 @@ def render_v2_html(payload: Mapping[str, Any] | None, lang: str = "fr") -> bytes
         f"<title>{_e(doc_title)}</title>"
         f"<style>{_CSS}</style></head>"
         "<body><main>"
-        f'<header><h1>{_e(title)}</h1>'
+        f"<header><h1>{_e(title)}</h1>"
         f'<p class="meta">{_e(target) or "&nbsp;"}</p></header>'
         f"{hero}{families}{findings}{footer}"
         "</main></body></html>\n"

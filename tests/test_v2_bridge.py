@@ -12,6 +12,7 @@ Verifie :
 
 Aucune requete reseau. Findings construits a la main, sans scheduler.
 """
+
 from __future__ import annotations
 
 from domainrecon.engine.bridge import (
@@ -37,6 +38,7 @@ from domainrecon.engine.scheduler import DEFAULT_REGISTRY
 # ---------------------------------------------------------------------------
 # Fabrique de Finding sans toucher au reseau
 # ---------------------------------------------------------------------------
+
 
 def _make_finding(
     module_id: str = "net_tcp_stack_fp",
@@ -74,6 +76,7 @@ def _make_finding(
 # 1. STEALTH_FROM_STRING : entrees valides
 # ---------------------------------------------------------------------------
 
+
 def test_stealth_from_string_valid():
     """F0..F5 (chaine ou entier) doit tomber sur le palier correspondant."""
     assert STEALTH_FROM_STRING("F3") == StealthLevel.F3_MEASURED
@@ -86,6 +89,7 @@ def test_stealth_from_string_valid():
 # ---------------------------------------------------------------------------
 # 2. STEALTH_FROM_STRING : entrees invalides retombent sur F2
 # ---------------------------------------------------------------------------
+
 
 def test_stealth_from_string_invalid_defaults_to_F2():
     """None, chaine inconnue, entier hors plage : plancher F2_LIGHT."""
@@ -100,6 +104,7 @@ def test_stealth_from_string_invalid_defaults_to_F2():
 # 3. resolve_stealth_ceiling : env DOMAINRECON_V2_STEALTH respecte
 # ---------------------------------------------------------------------------
 
+
 def test_resolve_stealth_ceiling_from_env(monkeypatch):
     """La variable d'environnement l'emporte sur le defaut."""
     monkeypatch.setenv("DOMAINRECON_V2_STEALTH", "F4")
@@ -110,6 +115,7 @@ def test_resolve_stealth_ceiling_from_env(monkeypatch):
 # 4. resolve_stealth_ceiling : defaut F2 en l'absence de variable
 # ---------------------------------------------------------------------------
 
+
 def test_resolve_stealth_ceiling_defaults_to_F2(monkeypatch):
     """Env absente : plafond F2_LIGHT."""
     monkeypatch.delenv("DOMAINRECON_V2_STEALTH", raising=False)
@@ -119,6 +125,7 @@ def test_resolve_stealth_ceiling_defaults_to_F2(monkeypatch):
 # ---------------------------------------------------------------------------
 # 5. V2_TO_SCANNER_FAMILY : couverture des 10 familles v2
 # ---------------------------------------------------------------------------
+
 
 def test_v2_to_scanner_family_mapping():
     """Les 10 familles v2 trouvent toutes leur famille scanner."""
@@ -139,6 +146,7 @@ def test_v2_to_scanner_family_mapping():
 # 6. SEVERITY_WEIGHT : 5 entrees, ordre strict
 # ---------------------------------------------------------------------------
 
+
 def test_severity_weight():
     """INFO < LOW < MEDIUM < HIGH < CRITICAL, exactement 5 entrees."""
     assert set(SEVERITY_WEIGHT.keys()) == {"INFO", "LOW", "MEDIUM", "HIGH", "CRITICAL"}
@@ -155,6 +163,7 @@ def test_severity_weight():
 # 7. finding_to_result_dict : selection de la langue
 # ---------------------------------------------------------------------------
 
+
 def test_finding_to_result_dict_fr():
     """lang='fr' sort le titre francais ; lang='en' sort le titre anglais."""
     finding = _make_finding(title_fr="FR titre", title_en="EN title")
@@ -170,6 +179,7 @@ def test_finding_to_result_dict_fr():
 # ---------------------------------------------------------------------------
 # 8. group_findings_by_scanner_family : routage par registre
 # ---------------------------------------------------------------------------
+
 
 def test_group_findings_by_scanner_family():
     """3 findings sur 3 familles differentes atterrissent sur les bonnes cles.
@@ -196,6 +206,7 @@ def test_group_findings_by_scanner_family():
 # 9. aggregate_score_impact : plancher a -100
 # ---------------------------------------------------------------------------
 
+
 def test_aggregate_score_impact_floors_at_minus_100():
     """Vingt findings a -20 (total -400) sont clampes a -100."""
     findings = [_make_finding(score_impact=-20) for _ in range(20)]
@@ -205,6 +216,7 @@ def test_aggregate_score_impact_floors_at_minus_100():
 # ---------------------------------------------------------------------------
 # 10. compile_v2_result : cas vide
 # ---------------------------------------------------------------------------
+
 
 def test_compile_v2_result_empty():
     """Aucune constatation : measured=True, listes et compteurs a zero."""

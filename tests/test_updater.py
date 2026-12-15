@@ -4,14 +4,16 @@ Aucun appel réseau : httpx est contourné via l'injection de client prévue
 par les fonctions testées (paramètre `client=`), ce qui est à la fois le
 hook officiel de test et la méthode la plus déterministe.
 """
+
 from __future__ import annotations
 
 import asyncio
 import hashlib
-import json
 import sys
+import tempfile
+from collections.abc import AsyncIterator
 from pathlib import Path
-from typing import Any, AsyncIterator, Optional
+from typing import Any
 
 import httpx
 import pytest
@@ -27,7 +29,6 @@ from domainrecon.updater import (
     verify_file_sha256,
     write_windows_swap_script,
 )
-
 
 # ---------------------------------------------------------------------------
 # Fabriques utilitaires
@@ -57,11 +58,11 @@ def _make_manifest(
 class _FakeStream:
     """Faux contexte asynchrone qui débite des octets fixes par chunks."""
 
-    def __init__(self, data: bytes, total: Optional[int] = None) -> None:
+    def __init__(self, data: bytes, total: int | None = None) -> None:
         self._data = data
         self.total = total
 
-    async def __aenter__(self) -> "_FakeStream":
+    async def __aenter__(self) -> _FakeStream:
         return self
 
     async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None:
@@ -72,7 +73,7 @@ class _FakeStream:
             yield self._data[i : i + chunk_size]
 
 
-def _opener_for(data: bytes, total: Optional[int] = None):
+def _opener_for(data: bytes, total: int | None = None):
     """Retourne un opener compatible avec download_update."""
 
     def _opener(url: str, chunk_size: int) -> _FakeStream:
@@ -131,9 +132,7 @@ def test_fetch_manifest_bad_json_returns_none() -> None:
     async def _fake_fetcher(url: str, timeout: float) -> bytes:
         return b"{not valid json"
 
-    result = asyncio.run(
-        fetch_manifest(url="https://example.invalid/manifest.json", client=_fake_fetcher)
-    )
+    result = asyncio.run(fetch_manifest(url="https://example.invalid/manifest.json", client=_fake_fetcher))
     assert result is None
 
 
@@ -143,9 +142,7 @@ def test_fetch_manifest_network_error_returns_none() -> None:
     async def _boom(url: str, timeout: float) -> bytes:
         raise httpx.ConnectError("boom")
 
-    result = asyncio.run(
-        fetch_manifest(url="https://example.invalid/manifest.json", client=_boom)
-    )
+    result = asyncio.run(fetch_manifest(url="https://example.invalid/manifest.json", client=_boom))
     assert result is None
 
 
@@ -186,9 +183,7 @@ def test_download_update_sha_mismatch(tmp_path: Path) -> None:
 
     dest = tmp_path / "download" / "domainrecon.bin"
 
-    result = asyncio.run(
-        download_update(manifest, dest, client=_opener_for(wrong, total=len(wrong)))
-    )
+    result = asyncio.run(download_update(manifest, dest, client=_opener_for(wrong, total=len(wrong))))
 
     assert result["status"] == "sha_mismatch"
     assert result["sha256"] == hashlib.sha256(wrong).hexdigest()
@@ -207,9 +202,7 @@ def test_download_update_ok(tmp_path: Path) -> None:
     )
     dest = tmp_path / "out" / "domainrecon.bin"
 
-    result = asyncio.run(
-        download_update(manifest, dest, client=_opener_for(payload, total=len(payload)))
-    )
+    result = asyncio.run(download_update(manifest, dest, client=_opener_for(payload, total=len(payload))))
 
     assert result["status"] == "ok"
     assert result["sha256"] == manifest.sha256
@@ -240,11 +233,9 @@ def test_plan_apply_windows_shape(tmp_path: Path, monkeypatch: pytest.MonkeyPatc
     assert plan["backup"].endswith(".bak")
 
 
-def test_write_windows_swap_script_runs_dry(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_write_windows_swap_script_runs_dry(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     """Le script .cmd est écrit dans %TEMP% et contient les ordres clefs."""
-    monkeypatch.setenv("TEMP", str(tmp_path))
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
 
     plan = {
         "current": str(tmp_path / "domainrecon.exe"),

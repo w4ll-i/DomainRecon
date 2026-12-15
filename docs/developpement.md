@@ -101,11 +101,11 @@ py -V:3.13 -m venv .venv-build
 ```
 
 Le même script s'écrit `python packaging/build.py --target windows` depuis un environnement déjà activé.
-Résultat, dans `release\1.0.0\` :
+Résultat, dans `release\1.1.0\` :
 
-- `DomainRecon-1.0.0-setup.exe` (installeur Inno Setup) ;
-- `DomainRecon-1.0.0-portable.exe` (monofichier, `packaging/domainrecon-onefile.spec`) ;
-- `DomainRecon-1.0.0-portable-win64.zip` ;
+- `DomainRecon-1.1.0-setup.exe` (installeur Inno Setup) ;
+- `DomainRecon-1.1.0-portable.exe` (monofichier, `packaging/domainrecon-onefile.spec`) ;
+- `DomainRecon-1.1.0-portable-win64.zip` ;
 - `SHA256SUMS` et `NOTES.md`.
 
 `--skip-installer` omet l'installeur, `--skip-onefile` omet le `.exe` monofichier :
@@ -125,11 +125,11 @@ python3.13 -m venv .venv-build
 .venv-build/bin/python packaging/build.py --target linux
 ```
 
-Résultat : `release/1.0.0/domainrecon_1.0.0_amd64.deb`, avec `SHA256SUMS` et `NOTES.md`.
+Résultat : `release/1.1.0/domainrecon_1.1.0_amd64.deb`, avec `SHA256SUMS` et `NOTES.md`.
 
 ### Après la construction
 
-- Tester un livrable : `python packaging/smoke_test.py --exe <exécutable> --expect-version 1.0.0 --scan example.com`
+- Tester un livrable : `python packaging/smoke_test.py --exe <exécutable> --expect-version 1.1.0 --scan example.com`
   (démarrage en `--server`, `/api/health`, scan avec capture d'écran, arrêt).
 - Réécrire `SHA256SUMS` et `NOTES.md` après avoir ajouté un livrable construit ailleurs (par exemple le
   `.deb` à côté des fichiers Windows) : `python packaging/build.py --checksums`.

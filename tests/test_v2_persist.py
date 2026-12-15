@@ -36,6 +36,7 @@ def _tables_pretes():
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _base_result(domain: str, **overrides) -> dict:
     """Resultat minimal d'un scan tel que l'orchestrateur le passe a save_scan."""
     result = {
@@ -76,6 +77,7 @@ def scans_crees():
 # ---------------------------------------------------------------------------
 # 1. Migration : ensure_v2_columns (idempotente, ajoute 3 colonnes)
 # ---------------------------------------------------------------------------
+
 
 def test_ensure_v2_columns_adds_missing(tmp_path):
     """Table scans sans colonnes v2 : ensure_v2_columns en ajoute 3, puis ne change plus rien."""
@@ -128,6 +130,7 @@ def test_ensure_v2_columns_no_table_is_silent(tmp_path):
 # 2. Ecriture : save_scan avec v2_postfrontier
 # ---------------------------------------------------------------------------
 
+
 def test_save_scan_with_v2(scans_crees):
     """modules.v2_postfrontier.measured=True : les 3 colonnes sont ecrites et relues."""
     findings = [
@@ -165,6 +168,7 @@ def test_save_scan_with_v2(scans_crees):
 # 3. Ecriture : save_scan sans v2_postfrontier
 # ---------------------------------------------------------------------------
 
+
 def test_save_scan_without_v2(scans_crees):
     """Resultat sans module v2 : les 3 colonnes v2 restent NULL en base."""
     result = _base_result("sans.v2.example")
@@ -200,6 +204,7 @@ def test_save_scan_v2_unmeasured(scans_crees):
 # ---------------------------------------------------------------------------
 # 4. Derivation defaillante : la ligne est tout de meme enregistree
 # ---------------------------------------------------------------------------
+
 
 def test_save_scan_v2_derivation_failure_logs_but_persists(scans_crees, monkeypatch, caplog):
     """compute_v2_scoring qui leve : scan sauve, colonnes v2 a NULL, warning journalise."""
@@ -240,6 +245,7 @@ def test_save_scan_v2_derivation_failure_logs_but_persists(scans_crees, monkeypa
 # ---------------------------------------------------------------------------
 # 5. Schema Pydantic : champ v2 optionnel (dict ou None)
 # ---------------------------------------------------------------------------
+
 
 def _minimal_response_kwargs(**overrides) -> dict:
     """Champs minimaux requis par ScanResponse ; les autres prennent leur defaut."""

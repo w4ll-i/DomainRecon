@@ -9,6 +9,7 @@ Deux chemins :
 Deterministe : aucun time.time() dans les chemins calcules. Fail closed :
 record casse -> ignore ; store absent -> aucun fixture servi.
 """
+
 from __future__ import annotations
 
 import contextlib
@@ -37,6 +38,7 @@ _FIXTURES_FILENAME = "fixtures.json"
 # ---------------------------------------------------------------------------
 # FixtureRecord : trace d'un echange capture
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class FixtureRecord:
@@ -83,6 +85,7 @@ class FixtureRecord:
 # ---------------------------------------------------------------------------
 # FixtureStore : collecte en memoire, option persistance disque
 # ---------------------------------------------------------------------------
+
 
 class FixtureStore:
     """Depot de FixtureRecord. API : put, get, all, save, load.
@@ -179,6 +182,7 @@ class FixtureStore:
 # Transports : rejeu et capture
 # ---------------------------------------------------------------------------
 
+
 class MockedTransport:
     """Transport de rejeu : sert les FixtureRecord du store, dans l'ordre.
 
@@ -204,9 +208,7 @@ class MockedTransport:
         queue = self._queue.get(module_id) or []
         if not queue:
             if self.strict:
-                raise LookupError(
-                    f"MockedTransport: aucun fixture pour {module_id!r}"
-                )
+                raise LookupError(f"MockedTransport: aucun fixture pour {module_id!r}")
             return (b"", 0.0)
         record = queue.pop(0)
         return (record.received, float(record.rtt_ms))
@@ -266,6 +268,7 @@ class RecordingTransport:
 # Replay offline : reconstruire des Findings depuis un store
 # ---------------------------------------------------------------------------
 
+
 def _default_remediation() -> RemediationSpec:
     return RemediationSpec(
         explanation=BilingualText("", ""),
@@ -322,6 +325,7 @@ def replay_scan(
 # Empreinte deterministe d'un ensemble de fixtures
 # ---------------------------------------------------------------------------
 
+
 def fixture_fingerprint(records: Iterable[FixtureRecord]) -> str:
     """Hash SHA-256 stable sur l'ensemble des records.
 
@@ -347,6 +351,7 @@ def fixture_fingerprint(records: Iterable[FixtureRecord]) -> str:
 # ---------------------------------------------------------------------------
 # Contexte global : bascule du mode lab
 # ---------------------------------------------------------------------------
+
 
 @contextlib.contextmanager
 def lab_mode(store: FixtureStore, mode: str) -> Iterator[FixtureStore]:

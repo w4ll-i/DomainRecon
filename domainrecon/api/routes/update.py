@@ -242,7 +242,8 @@ async def apply_update_route(body: ApplyRequest, lang: LangQuery = None) -> dict
 
     try:
         from ... import __version__ as current_version
-        from ...updater import applier, downloader, manifest as manifest_module
+        from ...updater import applier, downloader
+        from ...updater import manifest as manifest_module
     except Exception as exc:
         logger.error("Modules de mise a jour indisponibles : %s", exc)
         raise ApiError(500, "update.modules_unavailable") from exc

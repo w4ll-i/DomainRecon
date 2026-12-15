@@ -1,4 +1,5 @@
 """Application de la mise à jour : plan, swap Windows via .cmd, rename POSIX."""
+
 from __future__ import annotations
 
 import os
@@ -8,7 +9,6 @@ import sys
 import tempfile
 from pathlib import Path
 from typing import Any
-
 
 SwapStrategy = str  # 'windows_batch' | 'atomic'
 
@@ -41,7 +41,7 @@ def write_windows_swap_script(plan: dict[str, Any]) -> str:
     backup = plan["backup"]
 
     pid = os.getpid()
-    tmp_root = os.environ.get("TEMP") or tempfile.gettempdir()
+    tmp_root = tempfile.gettempdir()
     script_path = Path(tmp_root) / f"domainrecon_update_{pid}.cmd"
 
     # Pause brève pour laisser l'ancien process rendre la main sur le fichier.

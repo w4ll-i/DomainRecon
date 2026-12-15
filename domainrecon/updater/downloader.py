@@ -1,10 +1,12 @@
 """Téléchargement streamé avec vérification SHA256 et rename atomique."""
+
 from __future__ import annotations
 
 import hashlib
 import os
+from collections.abc import AsyncIterator, Callable
 from pathlib import Path
-from typing import Any, AsyncIterator, Awaitable, Callable, Optional, Protocol
+from typing import Any, Protocol
 
 import httpx
 
@@ -16,18 +18,16 @@ ProgressCb = Callable[[int, int], None]
 class _StreamOpener(Protocol):
     """Interface d'un client injectable pour les tests."""
 
-    def __call__(
-        self, url: str
-    ) -> "AsyncStreamContext": ...
+    def __call__(self, url: str) -> AsyncStreamContext: ...
 
 
 class AsyncStreamContext(Protocol):
-    async def __aenter__(self) -> "AsyncStreamResponse": ...
+    async def __aenter__(self) -> AsyncStreamResponse: ...
     async def __aexit__(self, exc_type: Any, exc: Any, tb: Any) -> None: ...
 
 
 class AsyncStreamResponse(Protocol):
-    total: Optional[int]
+    total: int | None
 
     def aiter_bytes(self, chunk_size: int) -> AsyncIterator[bytes]: ...
 
@@ -38,11 +38,11 @@ class _HttpxStream:
     def __init__(self, url: str, chunk_size: int) -> None:
         self._url = url
         self._chunk = chunk_size
-        self._client: Optional[httpx.AsyncClient] = None
+        self._client: httpx.AsyncClient | None = None
         self._resp_cm: Any = None
-        self._resp: Optional[httpx.Response] = None
+        self._resp: httpx.Response | None = None
 
-    async def __aenter__(self) -> "_HttpxStream":
+    async def __aenter__(self) -> _HttpxStream:
         self._client = httpx.AsyncClient(follow_redirects=True, timeout=None)
         self._resp_cm = self._client.stream("GET", self._url)
         self._resp = await self._resp_cm.__aenter__()
@@ -58,7 +58,7 @@ class _HttpxStream:
                 await self._client.aclose()
 
     @property
-    def total(self) -> Optional[int]:
+    def total(self) -> int | None:
         if self._resp is None:
             return None
         cl = self._resp.headers.get("content-length")
@@ -79,8 +79,8 @@ def _default_opener(url: str, chunk_size: int) -> _HttpxStream:
 async def download_update(
     manifest: UpdateManifest,
     dest_path: str | os.PathLike[str],
-    progress_cb: Optional[ProgressCb] = None,
-    client: Optional[Callable[[str, int], Any]] = None,
+    progress_cb: ProgressCb | None = None,
+    client: Callable[[str, int], Any] | None = None,
     chunk_size: int = 65536,
 ) -> dict[str, Any]:
     """Télécharge le binaire décrit par le manifest.
@@ -145,10 +145,7 @@ async def download_update(
             "sha256": digest,
             "size": written,
             "path": str(dest),
-            "error": (
-                f"expected sha={expected} size={expected_total}, "
-                f"got sha={digest} size={written}"
-            ),
+            "error": (f"expected sha={expected} size={expected_total}, got sha={digest} size={written}"),
         }
 
     # Rename atomique vers la cible finale.

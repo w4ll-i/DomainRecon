@@ -4,6 +4,7 @@ Pur Python, deterministe, fail closed. Les impacts par défaut suivent la table
 SEVERITY_IMPACT (negatifs, monotones). Un critère non mesuré sort du poids
 global : la note ne porte que sur les familles effectivement observees.
 """
+
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
@@ -66,6 +67,7 @@ FAMILY_WEIGHT: dict[str, float] = {
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def _clamp(value: int, low: int, high: int) -> int:
     return max(low, min(high, value))
 
@@ -108,6 +110,7 @@ def _finding_impact(finding: Any) -> int:
 # Scoring par famille
 # ---------------------------------------------------------------------------
 
+
 def per_family_score(
     family: str,
     findings: Iterable[Any],
@@ -142,6 +145,7 @@ def per_family_score(
 # ---------------------------------------------------------------------------
 # Scoring global
 # ---------------------------------------------------------------------------
+
 
 def compute_global_score(
     per_family: Mapping[str, Mapping[str, Any]],
@@ -217,6 +221,7 @@ def compute_v2_scoring(
 # Fusion avec le barème legacy
 # ---------------------------------------------------------------------------
 
+
 def blend_with_legacy(
     legacy: Mapping[str, Any],
     v2: Mapping[str, Any],
@@ -263,6 +268,7 @@ def blend_with_legacy(
 # ---------------------------------------------------------------------------
 # Resume de findings pour rapport
 # ---------------------------------------------------------------------------
+
 
 def summarize_findings_for_report(findings: Iterable[Any]) -> list[Any]:
     """Tri stable des findings par severite decroissante puis (module, id).

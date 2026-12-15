@@ -2,7 +2,7 @@ import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import styles from "./StealthLevelSelect.module.css";
 
-// Niveaux de furtivité du scan v2, du plus bruyant (F0) au plus discret (F5).
+// Niveaux de furtivité du scan v2, du plus discret (F0, passif) au plus bruyant (F5, intrusif).
 // Chaque palier remonte dans le CLI via DOMAINRECON_V2_STEALTH ou le body de scan.
 export type StealthLevel = "F0" | "F1" | "F2" | "F3" | "F4" | "F5";
 

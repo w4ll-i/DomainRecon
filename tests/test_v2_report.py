@@ -11,8 +11,6 @@ from __future__ import annotations
 import asyncio
 from typing import Any
 
-import pytest
-
 from domainrecon.engine.core import (
     BilingualText,
     Evidence,
@@ -32,10 +30,10 @@ from domainrecon.reports.v2_payload import (
 )
 from domainrecon.reports.v2_pdf import render_v2_pdf
 
-
 # ---------------------------------------------------------------------------
 # Helpers de fabrication deterministes
 # ---------------------------------------------------------------------------
+
 
 def _remediation(
     exp_fr: str = "Expl FR",
@@ -152,6 +150,7 @@ def _payload_for_render() -> dict[str, Any]:
 # 1 - 2 : build_v2_payload
 # ---------------------------------------------------------------------------
 
+
 def test_build_v2_payload_empty() -> None:
     """Scan sans finding ni famille mesuree : total 0, grade N/A."""
     payload = build_v2_payload(_scan_result_empty(), "fr")
@@ -194,6 +193,7 @@ def test_build_v2_payload_with_findings() -> None:
 # 3 - 4 : palettes de couleurs
 # ---------------------------------------------------------------------------
 
+
 def test_grade_color_map_complete() -> None:
     """GRADE_COLOR couvre A, B, C, D, F et N/A."""
     for key in ("A", "B", "C", "D", "F", "N/A"):
@@ -212,6 +212,7 @@ def test_severity_color_map_complete() -> None:
 # 5 - 6 : rendu HTML (bytes, grade, titres, bilingue)
 # ---------------------------------------------------------------------------
 
+
 def test_render_v2_html_bytes_contain_grade_and_findings() -> None:
     """HTML : bytes, DOCTYPE, grade et premier titre FR presents."""
     payload = _payload_for_render()
@@ -222,7 +223,7 @@ def test_render_v2_html_bytes_contain_grade_and_findings() -> None:
     # Grade calcule rendu dans la page.
     assert payload["grade"].encode("utf-8") in out
     # Premier titre FR du premier finding doit apparaitre dans la version FR.
-    assert "Delegation DNSSEC cassee".encode("utf-8") in out
+    assert b"Delegation DNSSEC cassee" in out
 
 
 def test_render_v2_html_bilingual() -> None:
@@ -244,6 +245,7 @@ def test_render_v2_html_bilingual() -> None:
 # 7 : rendu Markdown (titre H1, separateur de table, module_id)
 # ---------------------------------------------------------------------------
 
+
 def test_render_v2_markdown_structure() -> None:
     """Markdown : heading H1, separateur de table, chaque module_id apparait."""
     payload = _payload_for_render()
@@ -261,6 +263,7 @@ def test_render_v2_markdown_structure() -> None:
 # 8 : rendu PDF (bytes PDF ou PdfUnavailableError)
 # ---------------------------------------------------------------------------
 
+
 def test_render_v2_pdf_available_or_raises() -> None:
     """PDF : soit bytes commencant par %PDF, soit PdfUnavailableError propre."""
     payload = _payload_for_render()
@@ -275,6 +278,7 @@ def test_render_v2_pdf_available_or_raises() -> None:
 # ---------------------------------------------------------------------------
 # 9 : entete resume (titre FR vs EN)
 # ---------------------------------------------------------------------------
+
 
 def test_summarize_report_header_fr_vs_en() -> None:
     """L'entete porte un titre francais en FR et anglais en EN."""
@@ -294,6 +298,7 @@ def test_summarize_report_header_fr_vs_en() -> None:
 # ---------------------------------------------------------------------------
 # 10 : dispatch via generate_sync
 # ---------------------------------------------------------------------------
+
 
 def test_generate_sync_dispatches_v2_html() -> None:
     """generate_sync('v2-html') produit un Report HTML a partir d'un payload v2."""

@@ -1,11 +1,13 @@
 """Manifest de mise à jour : fetch distant, parsing, comparaison semver."""
+
 from __future__ import annotations
 
 import json
 import os
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Optional
+from typing import Any
 
 import httpx
 
@@ -32,13 +34,13 @@ class UpdateManifest:
     download_url: str
     sha256: str
     size_bytes: int
-    signature: Optional[str] = None
-    changelog_url: Optional[str] = None
+    signature: str | None = None
+    changelog_url: str | None = None
     mandatory: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
     @classmethod
-    def from_mapping(cls, data: dict[str, Any]) -> "UpdateManifest":
+    def from_mapping(cls, data: dict[str, Any]) -> UpdateManifest:
         """Construit depuis un dict JSON brut. Lève ValueError si invalide."""
         required = (
             "version",
@@ -65,9 +67,7 @@ class UpdateManifest:
             sha256=str(data["sha256"]).strip().lower(),
             size_bytes=int(data["size_bytes"]),
             signature=(str(data["signature"]) if data.get("signature") else None),
-            changelog_url=(
-                str(data["changelog_url"]) if data.get("changelog_url") else None
-            ),
+            changelog_url=(str(data["changelog_url"]) if data.get("changelog_url") else None),
             mandatory=bool(data.get("mandatory", False)),
             extra=extra,
         )
@@ -108,10 +108,10 @@ def _verify_if_required(data: dict[str, Any]) -> bool:
 
 
 async def fetch_manifest(
-    url: Optional[str] = None,
+    url: str | None = None,
     timeout: float = 10.0,
-    client: Optional[AsyncFetcher] = None,
-) -> Optional[UpdateManifest]:
+    client: AsyncFetcher | None = None,
+) -> UpdateManifest | None:
     """Récupère le manifest distant. Retourne None sur toute erreur réseau/parse.
 
     Si DOMAINRECON_UPDATE_REQUIRE_SIG est actif (ou REQUIRE_SIGNATURE=True),
@@ -183,7 +183,7 @@ def _pre_cmp(a: tuple[Any, ...], b: tuple[Any, ...]) -> int:
         return 1
     if a and not b:
         return -1
-    for x, y in zip(a, b):
+    for x, y in zip(a, b, strict=False):
         if x == y:
             continue
         return -1 if x < y else 1

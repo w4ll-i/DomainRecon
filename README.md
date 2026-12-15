@@ -19,7 +19,7 @@
 <p align="center">
   <a href="https://github.com/w4ll-i/DomainRecon/releases">Télécharger</a> ·
   <a href="docs/README.md">Documentation</a> ·
-  <a href="docs/releases/1.0.0.md">Notes de version</a> ·
+  <a href="docs/releases/1.1.0.md">Notes de version</a> ·
   <a href="#english">English</a>
 </p>
 
@@ -32,7 +32,7 @@ pas de compte, pas de serveur central.
 
 ## Fonctionnalités
 
-- **84 modules historiques** en 8 familles : Web, TLS, E-mail, DNS et sous-domaines, Réseau, Identité,
+- **85 modules** en 8 familles : Web, TLS, E-mail, DNS et sous-domaines, Réseau, Identité,
   Réputation, Fuites de données. [Liste complète](docs/modules.md).
 - **Moteur v2 post-frontière** (nouveau en 1.1.0) : 40 modules consolidés en 32 sondes réelles
   (empreinte pile TCP, laboratoire TLS/QUIC, DNS wire + NSEC3 crack, HTTP desync, h2/h3, cache deception,
@@ -124,7 +124,7 @@ autorisation peut être illégal.
 |---|---|
 | [Installation](docs/installation.md) | Livrables, empreintes, SmartScreen, Windows et Linux |
 | [Guide d'utilisation](docs/utilisation.md) | Scan, profils, résultats, corrections, exports |
-| [Modules](docs/modules.md) et [score](docs/score.md) | Les 84 modules, le barème de la note |
+| [Modules](docs/modules.md) et [score](docs/score.md) | Les 85 modules, le barème de la note |
 | [Clés d'API](docs/cles-api.md) | Services facultatifs, où obtenir une clé |
 | [Surveillance](docs/surveillance.md) et [lot](docs/lot-et-comparaison.md) | Alertes, plusieurs domaines, comparaison |
 | [Ligne de commande](docs/ligne-de-commande.md) | Sous-commandes et options |

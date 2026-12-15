@@ -1,6 +1,6 @@
 # Modules
 
-DomainRecon compte **84 modules**, répartis en 8 familles. Cette liste est tirée du registre
+DomainRecon compte **85 modules**, répartis en 8 familles. Cette liste est tirée du registre
 des modules (`domainrecon modules --format json`) ; un test vérifie qu'elle lui correspond.
 
 ## Catégories
@@ -10,7 +10,7 @@ des modules (`domainrecon modules --format json`) ; un test vérifie qu'elle lui
 | Passif | 56 | Profil complet (tous) et profil rapide (16 essentiels). Interroge la cible comme un visiteur ordinaire ou des sources publiques. |
 | Clé d'API | 5 | Profils complet et personnalisé, dès que la clé du service est enregistrée dans les Réglages. |
 | Actif | 14 | Profil personnalisé seulement, avec l'autorisation de tester la cible. Envoie à la cible des requêtes qui dépassent un usage normal. |
-| Sensible | 9 | Profil personnalisé seulement, avec l'autorisation de tester la cible. Recherche des fuites, des secrets ou des données personnelles. |
+| Sensible | 10 | Profil personnalisé seulement, avec l'autorisation de tester la cible. Recherche des fuites, des secrets ou des données personnelles. |
 
 Une clé d'API facultative améliore un module sans être nécessaire à son lancement. Voir [Clés d'API](cles-api.md).
 
@@ -22,7 +22,7 @@ Une clé d'API facultative améliore un module sans être nécessaire à son lan
 - [DNS et sous-domaines](#dns-et-sous-domaines) : 16 modules
 - [Réseau](#réseau) : 10 modules
 - [Identité](#identité) : 3 modules
-- [Réputation](#réputation) : 8 modules
+- [Réputation](#réputation) : 9 modules
 - [Fuites de données](#fuites-de-données) : 6 modules
 
 ### Web
@@ -137,6 +137,7 @@ Une clé d'API facultative améliore un module sans être nécessaire à son lan
 | Hameçonnage (PhishTank, OpenPhish) | `phishing` | Passif |  |  |
 | Historique urlscan.io | `urlscan` | Passif |  | urlscan.io (facultative) |
 | Typosquatting | `typosquatting` | Passif |  |  |
+| Moteur post-frontière v2 | `v2_postfrontier` | Sensible |  |  |
 
 ### Fuites de données
 

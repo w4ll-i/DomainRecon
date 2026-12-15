@@ -10,6 +10,7 @@ Sondes :
 Pur standard-lib + dnspython. Deterministe : toute randomisation passe par
 random.Random(seed). Fail closed sur toute erreur reseau ou parsing.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -164,7 +165,13 @@ CLOUD_IP_RANGES: dict[str, list[tuple[str, str]]] = {
 # Reseaux reconnus pour heberger du trafic abusif ou offshore (bulletproof).
 # Liste non exhaustive ; sert d'indice, non de preuve.
 BULLETPROOF_ASNS: tuple[int, ...] = (
-    29073, 48666, 50673, 25762, 206446, 206216, 20473,
+    29073,
+    48666,
+    50673,
+    25762,
+    206446,
+    206216,
+    20473,
 )
 
 
@@ -211,6 +218,7 @@ def reload_from_cache(path: str) -> int:
 # Helpers IP et CIDR
 # ---------------------------------------------------------------------------
 
+
 def ip_in_cidr(ip_str: str, cidr: str) -> bool:
     """Vrai si ip_str appartient au reseau cidr. Fail closed sur toute erreur."""
     try:
@@ -236,6 +244,7 @@ def _classify_cloud(target_ip: str) -> tuple[str, str, str] | None:
 # ---------------------------------------------------------------------------
 # Resolution ASN
 # ---------------------------------------------------------------------------
+
 
 def _reverse_ipv4(ip_str: str) -> str | None:
     """Inverse les octets d'une IPv4 pour la convention Cymru/DNS reverse."""
@@ -374,9 +383,11 @@ async def _resolve_asn_cymru(
 # Validation ROA / RPKI VRP
 # ---------------------------------------------------------------------------
 
+
 @dataclass(frozen=True)
 class _Vrp:
     """Validated ROA Payload : (ASN, prefix, maxLength)."""
+
     asn: int
     prefix: str
     max_length: int
@@ -457,6 +468,7 @@ def _rpki_covered(asn: int, prefix: str, vrps: list[_Vrp]) -> bool | None:
 # Fabriques de findings
 # ---------------------------------------------------------------------------
 
+
 def _mk_remediation(
     fr: str,
     en: str,
@@ -496,6 +508,7 @@ def _mk_finding(
 # ---------------------------------------------------------------------------
 # F1 : probe_rpki_hijack_map
 # ---------------------------------------------------------------------------
+
 
 async def probe_rpki_hijack_map(
     target_ip: str,
@@ -546,9 +559,9 @@ async def probe_rpki_hijack_map(
             confidence=0.95,
             timestamp_ns=time.time_ns(),
             rtt_ms=0.0,
-            raw_truncated=f"{cloud_provider}|{cloud_service}|{cloud_cidr}".encode(
-                "utf-8", errors="replace"
-            )[:512],
+            raw_truncated=f"{cloud_provider}|{cloud_service}|{cloud_cidr}".encode("utf-8", errors="replace")[
+                :512
+            ],
             metadata={
                 "ip": target_ip,
                 "cloud_provider": cloud_provider,
@@ -585,9 +598,7 @@ async def probe_rpki_hijack_map(
         if vrps:
             status = _rpki_covered(asn, prefix, vrps)
             if status is False:
-                raw = f"ASN={asn} prefix={prefix} vrps={len(vrps)}".encode(
-                    "utf-8", errors="replace"
-                )
+                raw = f"ASN={asn} prefix={prefix} vrps={len(vrps)}".encode("utf-8", errors="replace")
                 ev = Evidence(
                     kind=EvidenceKind.INFERRED,
                     confidence=0.85,
@@ -684,6 +695,7 @@ async def probe_rpki_hijack_map(
 # k-means 1D deterministe
 # ---------------------------------------------------------------------------
 
+
 def k_means_1d(
     data: list[float],
     k: int,
@@ -758,6 +770,7 @@ def k_means_1d(
 # ---------------------------------------------------------------------------
 # Mesure de latence HTTP par etapes
 # ---------------------------------------------------------------------------
+
 
 def _parse_url(url: str) -> tuple[str, str, int, str] | None:
     """Decoupe une URL en (scheme, host, port, path). None si invalide."""
@@ -915,6 +928,7 @@ async def _probe_connect_only(host: str, port: int, timeout: float) -> float | N
 # Statistiques utilitaires
 # ---------------------------------------------------------------------------
 
+
 def _median(values: list[float]) -> float:
     if not values:
         return 0.0
@@ -929,6 +943,7 @@ def _median(values: list[float]) -> float:
 # ---------------------------------------------------------------------------
 # F3 : probe_rtt_ttfb_bloat
 # ---------------------------------------------------------------------------
+
 
 async def probe_rtt_ttfb_bloat(
     target_url: str,
@@ -960,9 +975,9 @@ async def probe_rtt_ttfb_bloat(
             confidence=0.9,
             timestamp_ns=time.time_ns(),
             rtt_ms=baseline.rtt_median_ms,
-            raw_truncated=(
-                f"skip:unreliable|mad_ms={baseline.rtt_mad_ms}|loss={baseline.loss_rate}"
-            ).encode("utf-8", errors="replace")[:512],
+            raw_truncated=(f"skip:unreliable|mad_ms={baseline.rtt_mad_ms}|loss={baseline.loss_rate}").encode(
+                "utf-8", errors="replace"
+            )[:512],
             metadata={
                 "target_url": target_url,
                 "required_precision_ms": _REQUIRED_TIMING_PRECISION_MS,
@@ -1030,10 +1045,9 @@ async def probe_rtt_ttfb_bloat(
         w_min = min(w0, w1)
         w_max = max(w0, w1)
         if c_sep > 50.0 and w_min > 0.25 and w_max > 0.25:
-            raw = (
-                f"c_low={c_low:.1f}ms c_high={c_high:.1f}ms "
-                f"sep={c_sep:.1f}ms w={w0:.2f}/{w1:.2f}"
-            ).encode("utf-8", errors="replace")
+            raw = (f"c_low={c_low:.1f}ms c_high={c_high:.1f}ms sep={c_sep:.1f}ms w={w0:.2f}/{w1:.2f}").encode(
+                "utf-8", errors="replace"
+            )
             ev = Evidence(
                 kind=EvidenceKind.INFERRED,
                 confidence=0.7,
@@ -1053,14 +1067,8 @@ async def probe_rtt_ttfb_bloat(
             rem = _mk_remediation(
                 fr="Deux niveaux de latence de connect suggerent un pool partage.",
                 en="Two connect-latency tiers suggest a shared backend pool.",
-                steps_fr=(
-                    "Verifier la LB sticky-session, l'anycast et les paths "
-                    "ECMP divergents."
-                ),
-                steps_en=(
-                    "Review sticky-session LB, anycast and divergent ECMP "
-                    "paths."
-                ),
+                steps_fr=("Verifier la LB sticky-session, l'anycast et les paths ECMP divergents."),
+                steps_en=("Review sticky-session LB, anycast and divergent ECMP paths."),
                 snippet="# tcptraceroute <host> 443 ; mtr -r <host>",
                 doc_url="",
             )
@@ -1083,10 +1091,9 @@ async def probe_rtt_ttfb_bloat(
         med_follow = _median(following)
         worst_first = max(first_two)
         if med_follow > 0.0 and worst_first > 3.0 * med_follow and worst_first > 500.0:
-            raw = (
-                f"first={first_two[0]:.1f},{first_two[1]:.1f}ms "
-                f"median_next20={med_follow:.1f}ms"
-            ).encode("utf-8", errors="replace")
+            raw = (f"first={first_two[0]:.1f},{first_two[1]:.1f}ms median_next20={med_follow:.1f}ms").encode(
+                "utf-8", errors="replace"
+            )
             ev = Evidence(
                 kind=EvidenceKind.INFERRED,
                 confidence=0.75,
@@ -1108,15 +1115,9 @@ async def probe_rtt_ttfb_bloat(
                     "Precharger les lambdas / containers, activer un keep-alive "
                     "et un provisioned concurrency."
                 ),
-                steps_en=(
-                    "Prewarm lambdas / containers, enable keep-alive and "
-                    "provisioned concurrency."
-                ),
+                steps_en=("Prewarm lambdas / containers, enable keep-alive and provisioned concurrency."),
                 snippet="# aws lambda put-provisioned-concurrency-config ...",
-                doc_url=(
-                    "https://docs.aws.amazon.com/lambda/latest/dg/"
-                    "provisioned-concurrency.html"
-                ),
+                doc_url=("https://docs.aws.amazon.com/lambda/latest/dg/provisioned-concurrency.html"),
             )
             findings.append(
                 _mk_finding(
@@ -1165,9 +1166,9 @@ async def probe_rtt_ttfb_bloat(
     if idle_rtt is not None and loaded_rtt is not None:
         delta = loaded_rtt - idle_rtt
         if delta > 300.0:
-            raw = (
-                f"idle={idle_rtt:.1f}ms loaded={loaded_rtt:.1f}ms delta={delta:.1f}ms"
-            ).encode("utf-8", errors="replace")
+            raw = (f"idle={idle_rtt:.1f}ms loaded={loaded_rtt:.1f}ms delta={delta:.1f}ms").encode(
+                "utf-8", errors="replace"
+            )
             ev = Evidence(
                 kind=EvidenceKind.OBSERVED,
                 confidence=0.7,
@@ -1186,14 +1187,8 @@ async def probe_rtt_ttfb_bloat(
             rem = _mk_remediation(
                 fr="RTT sous charge > idle + 300 ms : bufferbloat sur l'uplink.",
                 en="Loaded RTT > idle + 300 ms: bufferbloat on the uplink.",
-                steps_fr=(
-                    "Activer un AQM (fq_codel, cake), reduire les tailles de "
-                    "buffer et respecter ECN."
-                ),
-                steps_en=(
-                    "Enable AQM (fq_codel, cake), shrink buffer sizes and "
-                    "respect ECN."
-                ),
+                steps_fr=("Activer un AQM (fq_codel, cake), reduire les tailles de buffer et respecter ECN."),
+                steps_en=("Enable AQM (fq_codel, cake), shrink buffer sizes and respect ECN."),
                 snippet="# tc qdisc replace dev eth0 root cake bandwidth 100mbit",
                 doc_url="https://www.bufferbloat.net/projects/codel/wiki/",
             )

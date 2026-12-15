@@ -4,6 +4,7 @@ Orchestre les 40 modules de sondage sous forme de DAG, applique le plafond de
 furtivite, mesure l'etalonnage reseau local (RTT, MAD, PMTU, dispo RAW/IPv6)
 et expose un estimateur de budget. Pur stdlib, deterministe (random.Random(seed)).
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -30,6 +31,7 @@ from .core import (
 # ---------------------------------------------------------------------------
 # Specification de module et registre
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class ModuleSpec:
@@ -87,6 +89,7 @@ class ModuleRegistry:
 # Contexte de scan partage entre modules
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class ScanContext:
     """Etat partage entre modules : cible, resolutions, findings, AIMD, graphe."""
@@ -132,10 +135,10 @@ def _build_minimal_dns_query() -> bytes:
         ">HHHHHH",
         0x1234,  # transaction id (fixe, deterministe)
         0x0100,  # flags : standard query, recursion desired
-        1,       # qdcount
-        0,       # ancount
-        0,       # nscount
-        0,       # arcount
+        1,  # qdcount
+        0,  # ancount
+        0,  # nscount
+        0,  # arcount
     )
     qname = b""
     for label in ("cloudflare", "com"):
@@ -272,12 +275,8 @@ async def calibrate_baseline(seed: int = 42) -> BaselineMetrics:
         samples.append(rtt)
 
     kept = samples[_BASELINE_WARMUP:]
-    good: list[float] = [
-        s for s in kept if s is not None and s <= _BASELINE_LOSS_THRESHOLD_MS
-    ]
-    loss_count = sum(
-        1 for s in kept if s is None or s > _BASELINE_LOSS_THRESHOLD_MS
-    )
+    good: list[float] = [s for s in kept if s is not None and s <= _BASELINE_LOSS_THRESHOLD_MS]
+    loss_count = sum(1 for s in kept if s is None or s > _BASELINE_LOSS_THRESHOLD_MS)
     loss_rate = loss_count / max(len(kept), 1)
 
     if good:
@@ -305,6 +304,7 @@ async def calibrate_baseline(seed: int = 42) -> BaselineMetrics:
 # ---------------------------------------------------------------------------
 # Helpers pour fabriquer des findings de type SKIPPED
 # ---------------------------------------------------------------------------
+
 
 def _empty_remediation() -> RemediationSpec:
     """Retourne une remediation vide (modules sautes n'ont rien a corriger)."""
@@ -411,9 +411,7 @@ class DAGScheduler:
                     queue.append(nxt)
 
         if len(order) != len(specs):
-            raise ValueError(
-                "Cycle detecte dans le DAG des modules (depends_on circulaire)"
-            )
+            raise ValueError("Cycle detecte dans le DAG des modules (depends_on circulaire)")
         return order
 
     # ------------------------------------------------------------------
@@ -422,11 +420,7 @@ class DAGScheduler:
 
     def gated_subset(self, current_ceiling: StealthLevel) -> list[str]:
         """Liste des module_ids actifs au plafond donne (sans execution)."""
-        return [
-            s.module_id
-            for s in self.registry.all_specs()
-            if s.min_stealth <= current_ceiling
-        ]
+        return [s.module_id for s in self.registry.all_specs() if s.min_stealth <= current_ceiling]
 
     def _is_runnable(
         self,
@@ -492,6 +486,7 @@ class DAGScheduler:
 # Estimation de budget
 # ---------------------------------------------------------------------------
 
+
 def estimate_budget(
     scheduler: DAGScheduler,
     ceiling: StealthLevel,
@@ -548,189 +543,509 @@ def _r(
 
 # --- Famille net : pile IP, TCP, timings bas niveau -------------------------
 
-_r("net_tcp_stack_fp", "net", StealthLevel.F4_ACTIVE, True,
-   (), (),
-   6, 1500, "net_transport.probe_tcp_stack_fingerprint")
+_r(
+    "net_tcp_stack_fp",
+    "net",
+    StealthLevel.F4_ACTIVE,
+    True,
+    (),
+    (),
+    6,
+    1500,
+    "net_transport.probe_tcp_stack_fingerprint",
+)
 
-_r("net_ipid_idle_probe", "net", StealthLevel.F4_ACTIVE, True,
-   (), (),
-   20, 4000, "net_transport.probe_tcp_stack_fingerprint")
+_r(
+    "net_ipid_idle_probe",
+    "net",
+    StealthLevel.F4_ACTIVE,
+    True,
+    (),
+    (),
+    20,
+    4000,
+    "net_transport.probe_tcp_stack_fingerprint",
+)
 
-_r("net_stateless_scan_modes", "net", StealthLevel.F4_ACTIVE, True,
-   (), (),
-   18, 5000, "net_transport.probe_tcp_stack_fingerprint")
+_r(
+    "net_stateless_scan_modes",
+    "net",
+    StealthLevel.F4_ACTIVE,
+    True,
+    (),
+    (),
+    18,
+    5000,
+    "net_transport.probe_tcp_stack_fingerprint",
+)
 
-_r("net_clock_skew_fp", "net", StealthLevel.F3_MEASURED, True,
-   (), (),
-   60, 120000, "net_transport.probe_tcp_stack_fingerprint")
+_r(
+    "net_clock_skew_fp",
+    "net",
+    StealthLevel.F3_MEASURED,
+    True,
+    (),
+    (),
+    60,
+    120000,
+    "net_transport.probe_tcp_stack_fingerprint",
+)
 
-_r("net_syn_backlog_cookies", "net", StealthLevel.F5_INTRUSIVE, True,
-   (), (),
-   150, 3000, "net_transport.probe_tcp_stack_fingerprint")
+_r(
+    "net_syn_backlog_cookies",
+    "net",
+    StealthLevel.F5_INTRUSIVE,
+    True,
+    (),
+    (),
+    150,
+    3000,
+    "net_transport.probe_tcp_stack_fingerprint",
+)
 
-_r("net_middlebox_pmtud", "net", StealthLevel.F4_ACTIVE, True,
-   (), (),
-   14, 4000, "net_transport.probe_middlebox_pmtud")
+_r(
+    "net_middlebox_pmtud",
+    "net",
+    StealthLevel.F4_ACTIVE,
+    True,
+    (),
+    (),
+    14,
+    4000,
+    "net_transport.probe_middlebox_pmtud",
+)
 
-_r("net_ip_frag_options", "net", StealthLevel.F4_ACTIVE, True,
-   (), (),
-   16, 3000, "net_transport.probe_tcp_stack_fingerprint")
+_r(
+    "net_ip_frag_options",
+    "net",
+    StealthLevel.F4_ACTIVE,
+    True,
+    (),
+    (),
+    16,
+    3000,
+    "net_transport.probe_tcp_stack_fingerprint",
+)
 
-_r("net_udp_amp_sweep", "net", StealthLevel.F4_ACTIVE, False,
-   (), (),
-   28, 6000, "net_transport.probe_udp_amplification")
+_r(
+    "net_udp_amp_sweep",
+    "net",
+    StealthLevel.F4_ACTIVE,
+    False,
+    (),
+    (),
+    28,
+    6000,
+    "net_transport.probe_udp_amplification",
+)
 
-_r("net_paris_multipath_as", "net", StealthLevel.F3_MEASURED, False,
-   (), (),
-   90, 8000, "net_transport.probe_paris_traceroute")
+_r(
+    "net_paris_multipath_as",
+    "net",
+    StealthLevel.F3_MEASURED,
+    False,
+    (),
+    (),
+    90,
+    8000,
+    "net_transport.probe_paris_traceroute",
+)
 
-_r("net_egress_ingress_map", "net", StealthLevel.F3_MEASURED, False,
-   (), (),
-   32, 5000, "net_transport.probe_tcp_stack_fingerprint")
+_r(
+    "net_egress_ingress_map",
+    "net",
+    StealthLevel.F3_MEASURED,
+    False,
+    (),
+    (),
+    32,
+    5000,
+    "net_transport.probe_tcp_stack_fingerprint",
+)
 
 
 # --- Famille tls : handshake, QUIC, telemetrie serveur ----------------------
 
-_r("tls_client_hello_lab", "tls", StealthLevel.F2_LIGHT, False,
-   ("net_tcp_stack_fp",), (),
-   36, 3000, "tls_quic_lab.probe_grease_tolerance")
+_r(
+    "tls_client_hello_lab",
+    "tls",
+    StealthLevel.F2_LIGHT,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    36,
+    3000,
+    "tls_quic_lab.probe_grease_tolerance",
+)
 
-_r("tls_ja4_hassh_fp", "tls", StealthLevel.F2_LIGHT, False,
-   ("net_tcp_stack_fp",), (),
-   20, 2000, "tls_quic_lab.probe_ja4_ja4s")
+_r(
+    "tls_ja4_hassh_fp",
+    "tls",
+    StealthLevel.F2_LIGHT,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    20,
+    2000,
+    "tls_quic_lab.probe_ja4_ja4s",
+)
 
-_r("tls_grease_tolerance", "tls", StealthLevel.F3_MEASURED, False,
-   ("net_tcp_stack_fp",), (),
-   30, 3000, "tls_quic_lab.probe_grease_tolerance")
+_r(
+    "tls_grease_tolerance",
+    "tls",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    30,
+    3000,
+    "tls_quic_lab.probe_grease_tolerance",
+)
 
-_r("tls_state_0rtt_downgrade", "tls", StealthLevel.F3_MEASURED, False,
-   ("net_tcp_stack_fp",), (),
-   32, 3000, "tls_quic_lab.probe_downgrade_sentinel")
+_r(
+    "tls_state_0rtt_downgrade",
+    "tls",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    32,
+    3000,
+    "tls_quic_lab.probe_downgrade_sentinel",
+)
 
-_r("tls_chain_key_legacy", "tls", StealthLevel.F2_LIGHT, False,
-   ("net_tcp_stack_fp",), (),
-   24, 3000, "tls_quic_lab.probe_roca_and_legacy_crypto")
+_r(
+    "tls_chain_key_legacy",
+    "tls",
+    StealthLevel.F2_LIGHT,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    24,
+    3000,
+    "tls_quic_lab.probe_roca_and_legacy_crypto",
+)
 
-_r("tls_starttls_matrix", "tls", StealthLevel.F3_MEASURED, False,
-   ("net_tcp_stack_fp",), (),
-   60, 6000, "tls_quic_lab.probe_starttls_matrix")
+_r(
+    "tls_starttls_matrix",
+    "tls",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    60,
+    6000,
+    "tls_quic_lab.probe_starttls_matrix",
+)
 
-_r("tls_quic_ech_probe", "tls", StealthLevel.F3_MEASURED, False,
-   ("net_tcp_stack_fp",), (),
-   25, 3000, "tls_quic_lab.probe_quic_version_negotiation")
+_r(
+    "tls_quic_ech_probe",
+    "tls",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    25,
+    3000,
+    "tls_quic_lab.probe_quic_version_negotiation",
+)
 
 
 # --- Famille web : HTTP, cache, WAF, edge, client -------------------------
 
-_r("web_log_footprint_guard", "web", StealthLevel.F0_PASSIVE, False,
-   ("tls_client_hello_lab",), (),
-   0, 100, "web_lab.probe_log_footprint_guard")
+_r(
+    "web_log_footprint_guard",
+    "web",
+    StealthLevel.F0_PASSIVE,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    0,
+    100,
+    "web_lab.probe_log_footprint_guard",
+)
 
-_r("web_http_desync_probe", "web", StealthLevel.F5_INTRUSIVE, False,
-   ("tls_client_hello_lab",), (),
-   24, 12000, "web_lab.probe_http_desync")
+_r(
+    "web_http_desync_probe",
+    "web",
+    StealthLevel.F5_INTRUSIVE,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    24,
+    12000,
+    "web_lab.probe_http_desync",
+)
 
-_r("web_h2_h3_frame_lab", "web", StealthLevel.F4_ACTIVE, False,
-   ("tls_client_hello_lab",), (),
-   40, 4000, "web_lab.probe_h2_h3_frame_lab")
+_r(
+    "web_h2_h3_frame_lab",
+    "web",
+    StealthLevel.F4_ACTIVE,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    40,
+    4000,
+    "web_lab.probe_h2_h3_frame_lab",
+)
 
-_r("web_vhost_path_diff", "web", StealthLevel.F4_ACTIVE, False,
-   ("tls_client_hello_lab",), (),
-   70, 5000, "web_lab.probe_vhost_path_diff")
+_r(
+    "web_vhost_path_diff",
+    "web",
+    StealthLevel.F4_ACTIVE,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    70,
+    5000,
+    "web_lab.probe_vhost_path_diff",
+)
 
-_r("web_cache_proxy_echo", "web", StealthLevel.F3_MEASURED, False,
-   ("tls_client_hello_lab",), (),
-   36, 4000, "web_lab.probe_cache_proxy_echo")
+_r(
+    "web_cache_proxy_echo",
+    "web",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    36,
+    4000,
+    "web_lab.probe_cache_proxy_echo",
+)
 
-_r("web_rate_limit_bisect", "web", StealthLevel.F4_ACTIVE, False,
-   ("tls_client_hello_lab",), (),
-   90, 15000, "web_lab.probe_rate_limit_bisect")
+_r(
+    "web_rate_limit_bisect",
+    "web",
+    StealthLevel.F4_ACTIVE,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    90,
+    15000,
+    "web_lab.probe_rate_limit_bisect",
+)
 
-_r("corr_backend_waf_edge", "web", StealthLevel.F3_MEASURED, False,
-   ("tls_client_hello_lab", "dns_wire_0x20_tcp"), (),
-   45, 5000, "web_edge.probe_backend_waf_edge")
+_r(
+    "corr_backend_waf_edge",
+    "web",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("tls_client_hello_lab", "dns_wire_0x20_tcp"),
+    (),
+    45,
+    5000,
+    "web_edge.probe_backend_waf_edge",
+)
 
-_r("cloud_origin_favicon_hunt", "web", StealthLevel.F2_LIGHT, False,
-   ("tls_client_hello_lab",), (),
-   25, 4000, "web_edge.probe_origin_favicon_hunt")
+_r(
+    "cloud_origin_favicon_hunt",
+    "web",
+    StealthLevel.F2_LIGHT,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    25,
+    4000,
+    "web_edge.probe_origin_favicon_hunt",
+)
 
-_r("client_csp_supply_cookie", "web", StealthLevel.F2_LIGHT, False,
-   ("tls_client_hello_lab",), (),
-   8, 1500, "web_edge.probe_csp_supply_cookie")
+_r(
+    "client_csp_supply_cookie",
+    "web",
+    StealthLevel.F2_LIGHT,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    8,
+    1500,
+    "web_edge.probe_csp_supply_cookie",
+)
 
 
 # --- Famille dns : zone, DNSSEC, snoop, vantage ----------------------------
 
-_r("dns_wire_0x20_tcp", "dns", StealthLevel.F3_MEASURED, False,
-   (), (),
-   24, 3000, "dns_authoritative.probe_wire_0x20_cookies")
+_r(
+    "dns_wire_0x20_tcp",
+    "dns",
+    StealthLevel.F3_MEASURED,
+    False,
+    (),
+    (),
+    24,
+    3000,
+    "dns_authoritative.probe_wire_0x20_cookies",
+)
 
-_r("dns_nsec_walk_crack", "dns", StealthLevel.F3_MEASURED, False,
-   (), (),
-   80, 15000, "dns_authoritative.probe_nsec3_walk")
+_r(
+    "dns_nsec_walk_crack",
+    "dns",
+    StealthLevel.F3_MEASURED,
+    False,
+    (),
+    (),
+    80,
+    15000,
+    "dns_authoritative.probe_nsec3_walk",
+)
 
-_r("dns_dnssec_delegation", "dns", StealthLevel.F2_LIGHT, False,
-   (), (),
-   30, 4000, "dns_authoritative.probe_dnssec_delegation")
+_r(
+    "dns_dnssec_delegation",
+    "dns",
+    StealthLevel.F2_LIGHT,
+    False,
+    (),
+    (),
+    30,
+    4000,
+    "dns_authoritative.probe_dnssec_delegation",
+)
 
-_r("dns_open_resolver_snoop", "dns", StealthLevel.F3_MEASURED, False,
-   (), (),
-   20, 3000, "dns_authoritative.probe_open_resolver_snoop")
+_r(
+    "dns_open_resolver_snoop",
+    "dns",
+    StealthLevel.F3_MEASURED,
+    False,
+    (),
+    (),
+    20,
+    3000,
+    "dns_authoritative.probe_open_resolver_snoop",
+)
 
-_r("dns_anycast_ptr_svcb", "dns", StealthLevel.F2_LIGHT, False,
-   (), (),
-   45, 4000, "dns_authoritative.probe_svcb_https")
+_r(
+    "dns_anycast_ptr_svcb",
+    "dns",
+    StealthLevel.F2_LIGHT,
+    False,
+    (),
+    (),
+    45,
+    4000,
+    "dns_authoritative.probe_svcb_https",
+)
 
-_r("multi_vantage_consistency", "dns", StealthLevel.F1_QUASI_PASSIVE, False,
-   (), (),
-   20, 3000, "identity.probe_multi_vantage_consistency")
+_r(
+    "multi_vantage_consistency",
+    "dns",
+    StealthLevel.F1_QUASI_PASSIVE,
+    False,
+    (),
+    (),
+    20,
+    3000,
+    "identity.probe_multi_vantage_consistency",
+)
 
 
 # --- Famille mail : SMTP, SPF/DKIM/DMARC, MTA-STS/DANE ---------------------
 
-_r("mail_smtp_smuggling_behav", "mail", StealthLevel.F3_MEASURED, False,
-   ("dns_wire_0x20_tcp",), (),
-   24, 4000, "mail_security.probe_smtp_smuggling_behav")
+_r(
+    "mail_smtp_smuggling_behav",
+    "mail",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("dns_wire_0x20_tcp",),
+    (),
+    24,
+    4000,
+    "mail_security.probe_smtp_smuggling_behav",
+)
 
-_r("mail_spf_dkim_dmarc_deep", "mail", StealthLevel.F1_QUASI_PASSIVE, False,
-   ("dns_wire_0x20_tcp",), (),
-   35, 3000, "mail_security.probe_spf_dkim_dmarc_deep")
+_r(
+    "mail_spf_dkim_dmarc_deep",
+    "mail",
+    StealthLevel.F1_QUASI_PASSIVE,
+    False,
+    ("dns_wire_0x20_tcp",),
+    (),
+    35,
+    3000,
+    "mail_security.probe_spf_dkim_dmarc_deep",
+)
 
-_r("mail_mta_sts_dane_rpt", "mail", StealthLevel.F2_LIGHT, False,
-   ("dns_wire_0x20_tcp",), (),
-   20, 3000, "mail_security.probe_mta_sts_dane_rpt")
+_r(
+    "mail_mta_sts_dane_rpt",
+    "mail",
+    StealthLevel.F2_LIGHT,
+    False,
+    ("dns_wire_0x20_tcp",),
+    (),
+    20,
+    3000,
+    "mail_security.probe_mta_sts_dane_rpt",
+)
 
 
 # --- Famille corr : graphe de surface, incertitude -------------------------
 
-_r("corr_surface_graph_rules", "corr", StealthLevel.F0_PASSIVE, False,
-   ("tls_client_hello_lab", "dns_wire_0x20_tcp"), (),
-   0, 200, "corr_hunter.probe_surface_graph_rules")
+_r(
+    "corr_surface_graph_rules",
+    "corr",
+    StealthLevel.F0_PASSIVE,
+    False,
+    ("tls_client_hello_lab", "dns_wire_0x20_tcp"),
+    (),
+    0,
+    200,
+    "corr_hunter.probe_surface_graph_rules",
+)
 
-_r("corr_uncertainty_hunter", "corr", StealthLevel.F3_MEASURED, False,
-   ("tls_client_hello_lab", "dns_wire_0x20_tcp"), (),
-   15, 2000, "corr_hunter.probe_uncertainty_hunter")
+_r(
+    "corr_uncertainty_hunter",
+    "corr",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("tls_client_hello_lab", "dns_wire_0x20_tcp"),
+    (),
+    15,
+    2000,
+    "corr_hunter.probe_uncertainty_hunter",
+)
 
 
 # --- Famille cloud : RPKI, hijack map --------------------------------------
 
-_r("cloud_rpki_hijack_map", "cloud", StealthLevel.F1_QUASI_PASSIVE, False,
-   ("net_tcp_stack_fp",), (),
-   6, 2000, "cloud_rpki.probe_rpki_hijack_map")
+_r(
+    "cloud_rpki_hijack_map",
+    "cloud",
+    StealthLevel.F1_QUASI_PASSIVE,
+    False,
+    ("net_tcp_stack_fp",),
+    (),
+    6,
+    2000,
+    "cloud_rpki.probe_rpki_hijack_map",
+)
 
 
 # --- Famille time : RTT/TTFB bloat -----------------------------------------
 
-_r("time_rtt_ttfb_bloat", "time", StealthLevel.F3_MEASURED, False,
-   ("tls_client_hello_lab",), (),
-   80, 10000, "cloud_rpki.probe_rtt_ttfb_bloat")
+_r(
+    "time_rtt_ttfb_bloat",
+    "time",
+    StealthLevel.F3_MEASURED,
+    False,
+    ("tls_client_hello_lab",),
+    (),
+    80,
+    10000,
+    "cloud_rpki.probe_rtt_ttfb_bloat",
+)
 
 
 # --- Famille identity : typosquat, clones, IDN -----------------------------
 
-_r("id_typosquat_clone_idn", "identity", StealthLevel.F2_LIGHT, False,
-   ("dns_wire_0x20_tcp",), (),
-   60, 8000, "identity.probe_typosquat_clone_idn")
+_r(
+    "id_typosquat_clone_idn",
+    "identity",
+    StealthLevel.F2_LIGHT,
+    False,
+    ("dns_wire_0x20_tcp",),
+    (),
+    60,
+    8000,
+    "identity.probe_typosquat_clone_idn",
+)
 
 
 __all__ = [

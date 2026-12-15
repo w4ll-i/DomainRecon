@@ -8,6 +8,7 @@ Verifie :
 Les tests remplacent les points IO (resolution DNS, estimation budget) par
 des stubs deterministes. Aucun paquet n'est emis.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -18,6 +19,7 @@ from domainrecon.cli import scan_v2
 # ---------------------------------------------------------------------------
 # Namespace mock : evite d'invoquer argparse pour composer les tests.
 # ---------------------------------------------------------------------------
+
 
 def _default_args(**overrides) -> argparse.Namespace:
     """Namespace par defaut d'un `scan-v2 example.test`.
@@ -44,6 +46,7 @@ def _default_args(**overrides) -> argparse.Namespace:
 # 1. scan-v2 est bien enregistre dans le parseur
 # ---------------------------------------------------------------------------
 
+
 def test_scan_v2_registers():
     """`scan-v2` apparait parmi les sous-commandes exposees."""
     assert "scan-v2" in cli.command_names()
@@ -57,6 +60,7 @@ def test_scan_v2_registers():
 # ---------------------------------------------------------------------------
 # 2. Dry-run : budget sans trafic reseau
 # ---------------------------------------------------------------------------
+
 
 def test_scan_v2_dry_run_no_network(monkeypatch, capsys):
     """--dry-run sort un JSON contenant active_modules et total_packets.
@@ -112,8 +116,10 @@ def test_scan_v2_dry_run_no_network(monkeypatch, capsys):
 # 3. F3+ exige --authorized
 # ---------------------------------------------------------------------------
 
+
 def test_scan_v2_requires_authorized_for_F3_plus(monkeypatch, capsys):
     """F4 sans --authorized sort en 2 et mentionne --authorized sur stderr."""
+
     # Garde : aucune resolution DNS ne doit etre tentee (le refus doit
     # intervenir avant toute IO).
     def _should_not_resolve(domain):  # pragma: no cover - garde

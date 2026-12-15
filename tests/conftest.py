@@ -105,6 +105,17 @@ def _cache_ttl_vide():
 
 
 @pytest.fixture(autouse=True)
+def _sans_repli_doh(monkeypatch):
+    """Repli DoH coupé : un délai DNS simulé partirait sinon interroger les vrais résolveurs publics.
+
+    Les tests du repli (scanner/test_dns_doh.py) le réactivent eux-mêmes.
+    """
+    from domainrecon.scanner import dns as scanner_dns
+
+    monkeypatch.setattr(scanner_dns, "DOH_FALLBACK_ENABLED", False)
+
+
+@pytest.fixture(autouse=True)
 def _politique_asyncio_par_defaut():
     """Politique asyncio par défaut rétablie après chaque test.
 

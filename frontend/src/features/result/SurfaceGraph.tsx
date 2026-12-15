@@ -19,9 +19,10 @@ export interface GraphEdge {
 export interface SurfaceGraphProps {
   nodes: GraphNode[];
   edges: GraphEdge[];
-  height?: number;
 }
 
+// Mêmes couleurs que la légende (SurfaceGraph.module.css, .swatch[data-kind]) : la CSP
+// interdit l'attribut style.
 const KIND_COLORS: Record<string, string> = {
   domain: '#2c7bb6',
   subdomain: '#abd9e9',
@@ -38,7 +39,7 @@ function colorForKind(kind: string): string {
 }
 
 export function SurfaceGraph(props: SurfaceGraphProps) {
-  const { nodes, edges, height = 400 } = props;
+  const { nodes, edges } = props;
   const { t } = useTranslation();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const cyRef = useRef<Core | null>(null);
@@ -92,9 +93,8 @@ export function SurfaceGraph(props: SurfaceGraphProps) {
       });
     }
 
-    let cy: Core | null = null;
     try {
-      cy = cytoscape({
+      const cy = cytoscape({
         container,
         elements,
         layout: { name: 'cose', animate: false, fit: true, padding: 24 },
@@ -181,24 +181,22 @@ export function SurfaceGraph(props: SurfaceGraphProps) {
     };
   }, [nodes, edges]);
 
-  const style = { height: `${height}px` };
-
   if (!nodes || nodes.length === 0) {
     return (
-      <div className={styles.graph} style={style} aria-label={t('surfaceGraph.empty', 'Aucun nœud à afficher')}>
+      <div className={styles.graph} aria-label={t('surfaceGraph.empty', 'Aucun nœud à afficher')}>
         <div className={styles.empty}>{t('surfaceGraph.empty', 'Aucun nœud à afficher')}</div>
       </div>
     );
   }
 
   return (
-    <div className={styles.graph} style={style}>
+    <div className={styles.graph}>
       <div ref={containerRef} className={styles.canvas} role="img" aria-label={t('surfaceGraph.label', 'Graphe de surface')} />
       {presentKinds.length > 0 ? (
         <div className={styles.legend}>
           {presentKinds.map((kind) => (
             <span key={kind} className={styles.legendItem}>
-              <span className={styles.swatch} style={{ background: colorForKind(kind) }} />
+              <span className={styles.swatch} data-kind={kind} />
               {kind}
             </span>
           ))}

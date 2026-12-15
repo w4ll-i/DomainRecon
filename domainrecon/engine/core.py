@@ -3,6 +3,7 @@
 Primitives furtives, controle de debit AIMD, empreintes JA4/JA4S/HASSH,
 graphe de surface et bareme d'evidence. Pur standard-lib, deterministe.
 """
+
 from __future__ import annotations
 
 import asyncio
@@ -20,6 +21,7 @@ from typing import Any
 # ---------------------------------------------------------------------------
 # Enumerations et types de base
 # ---------------------------------------------------------------------------
+
 
 class StealthLevel(IntEnum):
     """Paliers de furtivite (F0 strictement passif a F5 intrusif)."""
@@ -42,6 +44,7 @@ class EvidenceKind(str, Enum):
 # ---------------------------------------------------------------------------
 # Textes et remediation
 # ---------------------------------------------------------------------------
+
 
 @dataclass(frozen=True)
 class BilingualText:
@@ -75,6 +78,7 @@ class RemediationSpec:
 # ---------------------------------------------------------------------------
 # Preuves et findings
 # ---------------------------------------------------------------------------
+
 
 @dataclass
 class Evidence:
@@ -147,6 +151,7 @@ class Finding:
 # Metriques de ligne de base
 # ---------------------------------------------------------------------------
 
+
 @dataclass
 class BaselineMetrics:
     """Mesures de reseau utilisees pour decider si une inference temporelle est fiable."""
@@ -166,6 +171,7 @@ class BaselineMetrics:
 # ---------------------------------------------------------------------------
 # Controleur AIMD (Additive Increase, Multiplicative Decrease)
 # ---------------------------------------------------------------------------
+
 
 class AIMDController:
     """Pilote le debit de sondes avec +0.5 au succes et x0.5 au throttle."""
@@ -208,26 +214,47 @@ class AIMDController:
 # Empreintes JA4 / JA4S / HASSH
 # ---------------------------------------------------------------------------
 
+
 class FingerprintStore:
     """Catalogue de profils TLS et calculs d'empreintes JA4/JA4S/HASSH."""
 
     # Valeurs GREASE RFC 8701 : 0x0a0a, 0x1a1a, ... 0xfafa.
-    _GREASE: frozenset[int] = frozenset(
-        {(v << 8) | v for v in range(0x0A, 0xFB, 0x10)}
-    )
+    _GREASE: frozenset[int] = frozenset({(v << 8) | v for v in range(0x0A, 0xFB, 0x10)})
 
     PROFILES: dict[str, dict[str, Any]] = {
         "chrome_124_win11": {
             "ciphers": [
-                0x1301, 0x1302, 0x1303,
-                0xC02B, 0xC02F, 0xC02C, 0xC030,
-                0xCCA9, 0xCCA8,
-                0xC013, 0xC014,
-                0x009C, 0x009D, 0x002F, 0x0035,
+                0x1301,
+                0x1302,
+                0x1303,
+                0xC02B,
+                0xC02F,
+                0xC02C,
+                0xC030,
+                0xCCA9,
+                0xCCA8,
+                0xC013,
+                0xC014,
+                0x009C,
+                0x009D,
+                0x002F,
+                0x0035,
             ],
             "extensions": [
-                0x0000, 0x0017, 0xFF01, 0x000A, 0x000B, 0x0023, 0x0010,
-                0x0005, 0x000D, 0x0012, 0x0033, 0x002D, 0x002B, 0x001B,
+                0x0000,
+                0x0017,
+                0xFF01,
+                0x000A,
+                0x000B,
+                0x0023,
+                0x0010,
+                0x0005,
+                0x000D,
+                0x0012,
+                0x0033,
+                0x002D,
+                0x002B,
+                0x001B,
                 0x0015,
             ],
             "alpn": "h2",
@@ -243,14 +270,37 @@ class FingerprintStore:
         },
         "firefox_125_linux": {
             "ciphers": [
-                0x1301, 0x1303, 0x1302,
-                0xC02B, 0xC02F, 0xCCA9, 0xCCA8,
-                0xC02C, 0xC030, 0xC013, 0xC014,
-                0x009C, 0x009D, 0x002F, 0x0035,
+                0x1301,
+                0x1303,
+                0x1302,
+                0xC02B,
+                0xC02F,
+                0xCCA9,
+                0xCCA8,
+                0xC02C,
+                0xC030,
+                0xC013,
+                0xC014,
+                0x009C,
+                0x009D,
+                0x002F,
+                0x0035,
             ],
             "extensions": [
-                0x0000, 0x0017, 0xFF01, 0x000A, 0x000B, 0x0023, 0x0010,
-                0x0005, 0x0022, 0x0033, 0x002B, 0x002D, 0x001C, 0x0015,
+                0x0000,
+                0x0017,
+                0xFF01,
+                0x000A,
+                0x000B,
+                0x0023,
+                0x0010,
+                0x0005,
+                0x0022,
+                0x0033,
+                0x002B,
+                0x002D,
+                0x001C,
+                0x0015,
             ],
             "alpn": "h2",
             "grease": False,
@@ -324,9 +374,7 @@ class FingerprintStore:
         part_b = hashlib.sha256(cipher_str.encode("ascii")).hexdigest()[:12]
 
         # Pour la part C : extensions triees, SNI (0x0000) et ALPN (0x0010) exclus.
-        filtered_exts = sorted(
-            e for e in clean_exts if e != 0x0000 and e != 0x0010
-        )
+        filtered_exts = sorted(e for e in clean_exts if e != 0x0000 and e != 0x0010)
         ext_str = FingerprintStore._hex_list(filtered_exts)
         sig_str = FingerprintStore._hex_list(clean_sig)
         payload_c = f"{ext_str}_{sig_str}"
@@ -392,6 +440,7 @@ class FingerprintStore:
 # ---------------------------------------------------------------------------
 # Graphe de surface d'attaque
 # ---------------------------------------------------------------------------
+
 
 class SurfaceGraph:
     """Graphe d'actifs et d'hypotheses probabilistes pour l'orientation des sondes."""
@@ -497,6 +546,7 @@ class SurfaceGraph:
 # ---------------------------------------------------------------------------
 # Helpers deterministes
 # ---------------------------------------------------------------------------
+
 
 def hmac_seed(secret: bytes, label: str) -> int:
     """Derive un entier 64-bit deterministe via HMAC-SHA256.

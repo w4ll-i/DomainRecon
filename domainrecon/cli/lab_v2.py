@@ -47,6 +47,7 @@ _SEVERITY_ORDER: tuple[str, ...] = ("CRITICAL", "HIGH", "MEDIUM", "LOW", "INFO")
 # Declaration des sous-parseurs
 # ---------------------------------------------------------------------------
 
+
 def register(subparsers) -> None:
     parser = subparsers.add_parser(
         "lab-v2",
@@ -137,6 +138,7 @@ def register(subparsers) -> None:
 # Resolution DNS best-effort : liste vide si echec (fail closed)
 # ---------------------------------------------------------------------------
 
+
 def _resolve_addresses(domain: str) -> list[str]:
     """Resout les adresses de `domain` via socket.gethostbyname_ex.
 
@@ -174,6 +176,7 @@ def _resolve_addresses(domain: str) -> list[str]:
 # Chargement differe du module engine.lab
 # ---------------------------------------------------------------------------
 
+
 def _import_lab() -> Any:
     """Importe engine.lab ; message d'erreur usage si absent.
 
@@ -193,6 +196,7 @@ def _import_lab() -> Any:
 # ---------------------------------------------------------------------------
 # record : scan reel avec capture des fixtures
 # ---------------------------------------------------------------------------
+
 
 def run_record(args: argparse.Namespace) -> int:
     """Execute `domainrecon lab-v2 record` : scan reel, fixtures ecrites."""
@@ -294,6 +298,7 @@ def run_record(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 # replay : rejoue un dossier de fixtures hors-ligne
 # ---------------------------------------------------------------------------
+
 
 def _format_findings_text(findings: list[Any]) -> str:
     """Ligne par finding, triee du plus grave au plus faible."""
@@ -434,6 +439,7 @@ def run_replay(args: argparse.Namespace) -> int:
 # ---------------------------------------------------------------------------
 # fingerprint : empreinte stable d'un dossier de fixtures
 # ---------------------------------------------------------------------------
+
 
 def run_fingerprint(args: argparse.Namespace) -> int:
     """Execute `domainrecon lab-v2 fingerprint` : empreinte hex du dossier."""

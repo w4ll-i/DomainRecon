@@ -251,9 +251,7 @@ class DnsQuerier:
         if _doh is None:  # pragma: no cover
             return DnsLookup("error", [], msg("net.timeout"))
         if reason == "timeout":
-            logger.info(
-                "DNS UDP timeout sur %s %s, fallback DoH via cloudflare.", name, rtype
-            )
+            logger.info("DNS UDP timeout sur %s %s, fallback DoH via cloudflare.", name, rtype)
         else:
             logger.info("DNS DoH direct pour %s %s (mode %s).", name, rtype, _DOH_MODE)
         try:

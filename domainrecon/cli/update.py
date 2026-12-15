@@ -310,6 +310,7 @@ def _run_check_or_apply(args: argparse.Namespace, fmt: str) -> int:
 def main(argv: list[str] | None = None) -> int:
     """python -m domainrecon.cli.update ..."""
     parser = argparse.ArgumentParser(prog="domainrecon update")
+
     # Reutilise les flags en reconstruisant un parseur equivalent.
     class _Fake:
         def add_parser(self, name, **kwargs):
