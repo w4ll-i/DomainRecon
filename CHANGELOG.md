@@ -6,6 +6,70 @@ Toutes les modifications notables de DomainRecon sont consignées ici. Le format
 
 ## [Non publié]
 
+## [1.1.0] - 2026-10-27
+
+Moteur post-frontière v2 : audit DAG déterministe à plafond de furtivité réglable.
+
+### Ajouté
+
+- Moteur v2 (`domainrecon/engine/`) : socle StealthLevel F0 à F5, Evidence et Finding bilingues,
+  AIMDController adaptatif, FingerprintStore JA4/JA4S/HASSH, SurfaceGraph avec entropie de Shannon
+  et chasse par rapport information, calibrage réseau local (baseline), DAGScheduler Kahn avec
+  dépendances inter-modules et estimation de budget.
+- 40 modules de spec consolidés en 32 sondes réelles sur 9 fichiers (`domainrecon/modules_v2/`) :
+  empreinte pile TCP + IP ID + stateless scans + horloge, amplification UDP 5 protocoles,
+  traceroute Paris, PMTUD middlebox, laboratoire TLS ClientHello avec forge GREASE et fragmentation,
+  JA4/JA4S, détecteur ROCA, sentinelle downgrade TLS 1.3, matrice STARTTLS 6 ports,
+  QUIC Version Negotiation, audit DNS wire 0x20 avec EDNS0 Cookies et NSID, cassage NSEC3 hors ligne,
+  chaîne DNSSEC DS/DNSKEY, snoop résolveur ouvert, SVCB/HTTPS avec ECH, laboratoire web (HTTP desync
+  par timing, h2/h3 + h2c, différentiel vhost et chemin, cache deception, bisect de limitation),
+  profilage WAF 10 vendors, pivot favicon MurmurHash3, audit CSP/COOP/COEP/CHIPS/SRI, SMTP smuggling
+  CVE-2023-51764, SPF/DKIM/DMARC profond, MTA-STS/DANE/TLS-RPT, règles de corrélation R1-R6 sur
+  SurfaceGraph, pivot d'entropie Shannon, classification CIDR cloud et validation ROA/RPKI,
+  détection cold-start et bufferbloat, typosquats TR39 + homoglyphes IDN, DNS multi-vantage.
+- Scoring v2 (`engine/scoring.py`) : grade A à F sur seuils 90/75/60/40/0, pondération par famille
+  web 20 / tls 18 / dns 15 / network 12 / email 12 / reputation 10 / identity 8 / leaks 5,
+  redistribution proportionnelle des familles non mesurées, blend pondéré avec le score legacy.
+- Laboratoire déterministe (`engine/lab.py`) : FixtureStore disque, MockedTransport prefix-32,
+  RecordingTransport auto-id, replay_scan 100 % hors ligne, fixture_fingerprint SHA256 stable.
+- Pont scanner v1 ↔ moteur v2 (`engine/bridge.py` et `scanner/modules/v2_postfrontier.py`) :
+  conversion ScanContext, mapping V2 → familles scanner, résolveur de plafond via variable
+  d'environnement `DOMAINRECON_V2_STEALTH`, ModuleSpec auto-découvert en vague 3.
+- Deux sous-commandes CLI : `domainrecon scan-v2 <domaine> --stealth F0..F5 [--dry-run]` et
+  `domainrecon lab-v2 record|replay|fingerprint --fixture-dir <dossier>`.
+- Suite de tests pytest (`tests/test_v2_*.py`) : 34 cas hors ligne, aucun appel réseau.
+
+- Systeme d'auto-update (`domainrecon/updater/`) : paquet `manifest.py` (UpdateManifest,
+  `fetch_manifest`, `compare_versions`, `is_update_available`), `downloader.py` (telechargement
+  streaming avec verification SHA256 obligatoire), `applier.py` (`plan_apply`, `write_windows_swap_script`
+  pour le swap atomique Windows via script batch detache, `apply_update`, `rollback` conservant la
+  version precedente dans un backup).
+- Nouvelle commande CLI `domainrecon update [--check|--apply|--rollback|--channel {stable,beta}|--yes]`.
+- Nouveau router API `/api/update/check`, `/api/update/apply`, `/api/update/rollback`
+  (branche dans `api/app.py`).
+- Rapport v2 bilingue (FR/EN) : nouveaux formats CLI `v2-html`, `v2-md`, `v2-pdf`, `v2-json`
+  (`domainrecon export <scan_id> --format v2-html`). Payload v2 consomme les Finding et le scoring
+  (`reports/v2_payload.py`), rendus par `reports/v2_html.py`, `reports/v2_markdown.py`
+  (GitHub Flavored Markdown), `reports/v2_pdf.py` (Playwright Chromium). Chaque constat liste
+  severite, score impact, titre bilingue, explication, etapes, extrait de configuration et lien
+  vers la documentation officielle. Table par famille coloree, badge grade A-F avec couleur.
+- Persistance du scoring v2 en base : 3 nouvelles colonnes `v2_score` (dict scoring complet),
+  `v2_findings` (liste des Finding serialises), `v2_stealth` (plafond de furtivite) ajoutees a la
+  table `scans`. Migration automatique au demarrage via `ensure_v2_columns(engine)`. Le payload
+  d'un scan expose maintenant un bloc `v2` compose par Pydantic (`ScanResponse`), null quand le
+  scan v2 n a pas tourne. Commande `domainrecon history --with-v2` filtre les scans portant un
+  resultat v2.
+- Interface React v2 : nouveau composant `StealthLevelSelect` (groupe radio segmente F0-F5 avec
+  descriptions bilingues) ajoute au formulaire de scan derriere un volet avance ; nouveau panneau
+  `V2Panel` sur la page resultat (badge note global, grille par famille, table des constats triee
+  par severite, modal de remediation) ; nouveau composant `SurfaceGraph` (Cytoscape, graphe de
+  surface avec noeuds colores par type) ; 20 nouvelles cles i18n sous le namespace `scanV2`.
+
+### Modifié
+
+- `DEFAULT_REGISTRY` du moteur v2 aligné sur les 40 module_ids exacts de la spec,
+  avec `callable_name` pointant vers les sondes réelles de `modules_v2/*.py`.
+
 ## [1.0.0] - 2026-10-16
 
 Première version publique.

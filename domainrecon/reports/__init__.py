@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import json
 import re
 from typing import NamedTuple
 
@@ -21,6 +22,10 @@ from .markdown import to_markdown, to_text
 from .model import build_report_data
 from .pdf import PdfUnavailableError, html_to_pdf
 from .structured import to_csv, to_json, to_junit, to_sarif
+from .v2_html import render_v2_html
+from .v2_markdown import render_v2_markdown
+from .v2_payload import build_v2_payload
+from .v2_pdf import render_v2_pdf
 from .webpage import to_html
 
 __all__ = [
@@ -36,7 +41,7 @@ __all__ = [
 ]
 
 FORMATS = ("json", "csv", "md", "html", "pdf", "sarif", "junit")
-CLI_FORMATS = ("text", *FORMATS)
+CLI_FORMATS = ("text", *FORMATS, "v2-html", "v2-md", "v2-pdf", "v2-json")
 
 # Taille maximale d'une capture d'écran incluse dans la page.
 MAX_SCREENSHOT_BYTES = 3 * 1024 * 1024
@@ -51,7 +56,28 @@ _SPECS: dict[str, tuple[str, str]] = {
     "sarif": ("application/sarif+json", "sarif"),
     "junit": ("application/xml; charset=utf-8", "xml"),
     "text": ("text/plain; charset=utf-8", "txt"),
+    "v2-html": ("text/html; charset=utf-8", "html"),
+    "v2-md": ("text/markdown; charset=utf-8", "md"),
+    "v2-pdf": ("application/pdf", "pdf"),
+    "v2-json": ("application/json; charset=utf-8", "json"),
 }
+
+
+def _extract_v2_source(payload: dict) -> dict | None:
+    """Repere la section v2 d'un payload de scan, si presente."""
+    if not isinstance(payload, dict):
+        return None
+    nested = payload.get("v2")
+    if isinstance(nested, dict):
+        return nested
+    launched = payload.get("module_launched")
+    if isinstance(launched, str) and "v2_postfrontier" in launched:
+        return payload
+    if isinstance(launched, (list, tuple)) and any(
+        isinstance(m, str) and "v2_postfrontier" in m for m in launched
+    ):
+        return payload
+    return None
 
 
 class Report(NamedTuple):
@@ -135,6 +161,26 @@ async def generate_async(payload: dict, fmt: str, lang: str = "fr") -> Report:
 
 def generate_sync(payload: dict, fmt: str, lang: str = "fr") -> Report:
     """Version synchrone pour la ligne de commande."""
+    if fmt in ("v2-html", "v2-md", "v2-pdf", "v2-json"):
+        _check_format(fmt)
+        v2_source = _extract_v2_source(payload)
+        if v2_source is None:
+            raise ValueError(
+                "Charge utile v2 absente : ce scan ne contient pas de resultat "
+                "v2_postfrontier (cle 'v2' ou module_launched requis)."
+            )
+        norm = norm_lang(lang)
+        v2_payload = build_v2_payload(v2_source, norm)
+        mime, extension = _SPECS[fmt]
+        if fmt == "v2-html":
+            return Report(render_v2_html(v2_payload, norm), mime, extension, fmt)
+        if fmt == "v2-md":
+            return Report(render_v2_markdown(v2_payload, norm), mime, extension, fmt)
+        if fmt == "v2-pdf":
+            return Report(asyncio.run(render_v2_pdf(v2_payload, norm)), mime, extension, fmt)
+        # v2-json : serialisation deterministe, UTF-8 brut, indent 2.
+        text = json.dumps(v2_payload, ensure_ascii=False, indent=2)
+        return Report(text.encode("utf-8"), mime, extension, fmt)
     if fmt == "pdf":
         return asyncio.run(generate_async(payload, fmt, lang))
     return generate(payload, fmt, lang)

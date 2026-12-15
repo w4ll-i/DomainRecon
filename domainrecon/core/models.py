@@ -2,11 +2,14 @@
 # DomainRecon - Modèles SQLAlchemy
 # =============================================================================
 
+import logging
 from datetime import datetime, timezone
 
-from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, Float, Integer, String, Text, true
+from sqlalchemy import JSON, Boolean, CheckConstraint, Column, DateTime, Float, Integer, String, Text, inspect, text, true
 
 from .database import Base
+
+logger = logging.getLogger(__name__)
 
 
 def utcnow() -> datetime:
@@ -46,22 +49,29 @@ class Scan(Base):
     # garde son nom historique pour les bases existantes.
     reverse_dns = Column("reverse_dns_data", JSON, nullable=True)
     subdomain_takeover = Column(JSON, nullable=True)
-    # v3.1 — Réseau étendu et score de sécurité
+    # v3.1 - Réseau étendu et score de sécurité
     network_extended = Column(JSON, nullable=True)
     security_score = Column(JSON, nullable=True)
-    # v2 — Stockage générique : {nom_module: {status, data, duration, error}} pour
+    # v2 postfrontier - Score global et par famille (compute_v2_scoring),
+    # findings sérialisés (engine.bridge.finding_to_result_dict) et plafond
+    # furtivité (ex. 'F2', 'F3'). NULL pour les scans d'avant la v2 postfrontier.
+    # Ajoutées aux bases existantes par ensure_v2_columns au démarrage.
+    v2_score = Column(JSON, nullable=True)
+    v2_findings = Column(JSON, nullable=True)
+    v2_stealth = Column(String(8), nullable=True)
+    # v2 - Stockage générique : {nom_module: {status, data, duration, error}} pour
     # les modules du registre, qui n'écrivent que dans cette colonne. NULL pour un
     # scan d'avant la v2 : ses résultats sont dans les colonnes ci-dessus, lues en
     # priorité. none_as_null : None s'enregistre en NULL SQL, pas en JSON « null ».
     # Ajoutée aux bases existantes au démarrage (database.sync_schema).
     modules = Column(JSON(none_as_null=True), nullable=True)
-    # v2 — Profil du scan (rapide, complet ou personnalise : scanner/registry.py) et noms
+    # v2 - Profil du scan (rapide, complet ou personnalise : scanner/registry.py) et noms
     # des modules lancés, dans l'ordre d'exécution. NULL pour un scan d'avant la v2 (ou
     # lancé sans profil, par POST /api/scan) : la liste des modules est alors inconnue.
     # Ajoutées aux bases existantes au démarrage (database.sync_schema).
     profile = Column(Text, nullable=True)
     modules_launched = Column(JSON(none_as_null=True), nullable=True)
-    # v3.1 — Traçabilité de l'exécution du scan
+    # v3.1 - Traçabilité de l'exécution du scan
     module_status = Column(JSON, nullable=True)
     scan_duration = Column(Float, nullable=True)
     screenshot_path = Column(String(500), nullable=True)
@@ -74,6 +84,42 @@ class Scan(Base):
 
     def __repr__(self):
         return f"<Scan(id={self.id}, domain='{self.domain}')>"
+
+
+# Colonnes v2 postfrontier à ajouter aux bases existantes : nom et type SQL
+# portable (SQLite et PostgreSQL acceptent JSON et VARCHAR identiquement).
+_V2_COLUMNS = (
+    ("v2_score", "JSON"),
+    ("v2_findings", "JSON"),
+    ("v2_stealth", "VARCHAR(8)"),
+)
+
+
+def ensure_v2_columns(engine) -> None:
+    """Ajoute les colonnes v2 manquantes à la table scans, en toute discrétion.
+
+    Lecture par inspection, ALTER TABLE scans ADD COLUMN par colonne absente,
+    SQL brut dans une transaction engine.begin(). SQLite 3.35+ et PostgreSQL
+    acceptent la clause ADD COLUMN simple. Échoue en silence (log warning) sur
+    toute erreur : un scan d'avant la v2 postfrontier reste lisible sans ces
+    colonnes, et la base n'est jamais bloquée au démarrage.
+    """
+    try:
+        inspector = inspect(engine)
+        if "scans" not in inspector.get_table_names():
+            return
+        existing = {col["name"] for col in inspector.get_columns("scans")}
+        missing = [(name, sql_type) for name, sql_type in _V2_COLUMNS if name not in existing]
+        if not missing:
+            return
+        with engine.begin() as conn:
+            for name, sql_type in missing:
+                try:
+                    conn.execute(text(f"ALTER TABLE scans ADD COLUMN {name} {sql_type}"))
+                except Exception as exc:
+                    logger.warning("ensure_v2_columns: ADD COLUMN %s a échoué : %s", name, exc)
+    except Exception as exc:
+        logger.warning("ensure_v2_columns: inspection ou migration a échoué : %s", exc)
 
 
 # Délais par défaut (secondes) des profils « complet » et « rapide ».

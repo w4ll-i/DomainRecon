@@ -1,0 +1,441 @@
+/* Panneau v2 : note globale au sommet, grille des familles, puis table des
+   constats triés par gravité. Toutes les couleurs des gravités vivent ici-même,
+   et les notes passent par le badge d'étalonnage partagé. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  min-width: 0;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Carte d'entête : la note globale, le score, le niveau de furtivité. */
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-5) var(--space-6);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.headerBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  flex: 1;
+}
+
+.headerTop {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.scoreLine {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 4px;
+  margin: 0;
+}
+
+.scoreValue {
+  font-family: var(--font-display);
+  font-size: 40px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.scoreOver {
+  color: var(--text-muted);
+  font-size: 16px;
+}
+
+.stealthPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  background: var(--surface-raised, var(--surface-card));
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--text);
+}
+
+.headerCaption {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 13px;
+}
+
+.unmeasured {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* Grille des familles : une carte compacte par famille. */
+.familyGrid {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+}
+
+.familyCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.familyCard[data-measured="no"] {
+  border-style: dashed;
+  border-color: var(--grade-na);
+}
+
+.familyHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.familyTitle {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.familyScore {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.severityStrip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+/* Puce de gravité : code couleur par palette v2 figée dans le ticket. */
+.sevChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  background: var(--surface-raised, rgba(0, 0, 0, 0.04));
+  color: var(--text);
+  border: 1px solid var(--border-subtle, var(--border));
+}
+
+.sevDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--sev, #4292c6);
+  flex: none;
+}
+
+.sevCount {
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.08);
+  font-size: 11px;
+}
+
+.sevChip[data-severity="CRITICAL"] {
+  --sev: #8b0000;
+  color: #8b0000;
+  border-color: rgba(139, 0, 0, 0.3);
+  background: rgba(139, 0, 0, 0.08);
+}
+.sevChip[data-severity="HIGH"] {
+  --sev: #d73027;
+  color: #a1251e;
+  border-color: rgba(215, 48, 39, 0.3);
+  background: rgba(215, 48, 39, 0.08);
+}
+.sevChip[data-severity="MEDIUM"] {
+  --sev: #fdae61;
+  color: #8a4f17;
+  border-color: rgba(253, 174, 97, 0.4);
+  background: rgba(253, 174, 97, 0.14);
+}
+.sevChip[data-severity="LOW"] {
+  --sev: #fee08b;
+  color: #7a5a10;
+  border-color: rgba(254, 224, 139, 0.5);
+  background: rgba(254, 224, 139, 0.2);
+}
+.sevChip[data-severity="INFO"] {
+  --sev: #4292c6;
+  color: #1f5a86;
+  border-color: rgba(66, 146, 198, 0.3);
+  background: rgba(66, 146, 198, 0.1);
+}
+
+/* Table des constats : lignes cliquables, colonne numérique à droite. */
+.findingsWrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4) var(--space-5);
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.findingsHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.findingsTitle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.findingsCount {
+  color: var(--text-muted);
+  font-size: 12px;
+}
+
+.tableScroll {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+.table thead th {
+  text-align: left;
+  padding: var(--space-2) var(--space-3);
+  font-weight: 600;
+  color: var(--text-muted);
+  font-size: 12px;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+  background: transparent;
+}
+
+.table tbody tr {
+  cursor: pointer;
+  border-bottom: 1px solid var(--border-subtle, var(--border));
+  transition: background 120ms ease;
+}
+
+.table tbody tr:hover,
+.table tbody tr:focus-visible {
+  background: var(--surface-raised, rgba(0, 0, 0, 0.03));
+  outline: none;
+}
+
+.table tbody tr:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--accent, #4292c6);
+}
+
+.table tbody td {
+  padding: var(--space-2) var(--space-3);
+  vertical-align: middle;
+  color: var(--text);
+}
+
+.numCol {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.monoCell {
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* Modale de remédiation : explication, étapes, extrait de config, lien doc. */
+.modal {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-width: 0;
+  max-width: 640px;
+  padding: var(--space-5);
+}
+
+.modalHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.modalTitle {
+  flex: 1;
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 600;
+  min-width: 0;
+}
+
+.modalClose {
+  margin-left: auto;
+  padding: 4px 10px;
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.modalClose:hover,
+.modalClose:focus-visible {
+  background: var(--surface-raised, rgba(0, 0, 0, 0.04));
+}
+
+.modalMeta {
+  display: grid;
+  gap: var(--space-2) var(--space-4);
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-raised, rgba(0, 0, 0, 0.03));
+  border-radius: var(--radius);
+}
+
+.modalMeta > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.modalMeta dt {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.modalMeta dd {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.modalBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.modalSection {
+  margin: 0 0 var(--space-2) 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  letter-spacing: 0.02em;
+}
+
+.modalText {
+  margin: 0;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.modalSteps {
+  margin: 0;
+  padding-left: var(--space-5);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.snippet {
+  margin: 0;
+  padding: var(--space-3);
+  background: var(--surface-code, #0f172a);
+  color: var(--text-code, #e2e8f0);
+  border-radius: var(--radius);
+  font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.docLink {
+  margin: 0;
+  font-size: 13px;
+}
+
+.docLink a {
+  color: var(--accent, #1f5a86);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .header {
+    padding: var(--space-4);
+    gap: var(--space-3);
+  }
+  .scoreValue {
+    font-size: 32px;
+  }
+  .findingsWrap {
+    padding: var(--space-3) var(--space-4);
+  }
+  .modal {
+    padding: var(--space-4);
+  }
+}

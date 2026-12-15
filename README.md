@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/w4ll-i/DomainRecon/releases"><img src="https://img.shields.io/badge/version-1.0.0-58a6ff" alt="Version 1.0.0"></a>
+  <a href="https://github.com/w4ll-i/DomainRecon/releases"><img src="https://img.shields.io/badge/version-1.1.0-58a6ff" alt="Version 1.1.0"></a>
   <img src="https://img.shields.io/badge/plateformes-Windows%20%7C%20Linux-lightgrey" alt="Windows et Linux">
   <a href="LICENSE"><img src="https://img.shields.io/badge/licence-code%20source%20disponible-lightgrey" alt="Licence : code source disponible"></a>
   <a href="https://github.com/w4ll-i/DomainRecon/actions/workflows/ci.yml"><img src="https://github.com/w4ll-i/DomainRecon/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -32,8 +32,13 @@ pas de compte, pas de serveur central.
 
 ## Fonctionnalités
 
-- **84 modules** en 8 familles : Web, TLS, E-mail, DNS et sous-domaines, Réseau, Identité, Réputation,
-  Fuites de données. [Liste complète](docs/modules.md).
+- **84 modules historiques** en 8 familles : Web, TLS, E-mail, DNS et sous-domaines, Réseau, Identité,
+  Réputation, Fuites de données. [Liste complète](docs/modules.md).
+- **Moteur v2 post-frontière** (nouveau en 1.1.0) : 40 modules consolidés en 32 sondes réelles
+  (empreinte pile TCP, laboratoire TLS/QUIC, DNS wire + NSEC3 crack, HTTP desync, h2/h3, cache deception,
+  SMTP smuggling, MTA-STS/DANE, corrélation sur graphe de surface, RPKI, typosquats TR39), audit DAG
+  déterministe avec plafond de furtivité réglable F0 (passif) à F5 (intrusif), scoring A à F pondéré par
+  famille, laboratoire de rejeu offline. [Guide v2](docs/v2-guide.md).
 - **Note de sécurité** calculée sur les seuls critères mesurés, avec la couverture du barème : un module en
   échec n'est jamais compté comme réussi. [Barème](docs/score.md).
 - **Comprendre et corriger** : pour chaque constat, l'explication, les étapes, un extrait de configuration
@@ -42,8 +47,13 @@ pas de compte, pas de serveur central.
   sous-domaines, fichiers sensibles) exigent l'autorisation de tester la cible.
 - **Surveillance** planifiée avec alertes sur le bureau, Discord, Slack, Teams, webhook ou e-mail.
 - **Lot** de domaines, **comparaison** de deux scans, historique et timeline.
-- **Exports** PDF, HTML, Markdown, CSV, JSON, SARIF et JUnit.
-- **Ligne de commande** pour scripts et intégration continue (`--fail-under B`).
+- **Exports** PDF, HTML, Markdown, CSV, JSON, SARIF et JUnit. **Rapports v2 bilingues** (nouveau)
+  via `--format v2-html|v2-md|v2-pdf|v2-json`.
+- **Ligne de commande** pour scripts et intégration continue (`--fail-under B`). Sous-commandes v2 :
+  `scan-v2` (audit DAG avec plafond de furtivité), `lab-v2` (laboratoire record/replay/fingerprint),
+  `update` (auto-update avec vérification SHA256 et rollback).
+- **Auto-update** (nouveau en 1.1.0) : `domainrecon update --check|--apply|--rollback`, API dédiée
+  (`/api/update/*`), swap atomique Windows via script batch détaché, backup conservé.
 - Tout est embarqué : Python, interface, polices, carte du monde, Chromium pour les captures et le PDF.
 
 <table>
@@ -64,10 +74,10 @@ Les livrables sont sur la page [Releases](https://github.com/w4ll-i/DomainRecon/
 
 | Système | Fichier | Usage |
 |---|---|---|
-| Windows 10 / 11 (64 bits) | `DomainRecon-1.0.0-setup.exe` | Installeur, sans droits d'administrateur |
-| Windows 10 / 11 (64 bits) | `DomainRecon-1.0.0-portable.exe` | Portable, un seul fichier |
-| Windows 10 / 11 (64 bits) | `DomainRecon-1.0.0-portable-win64.zip` | Portable, dossier à extraire |
-| Ubuntu 22.04+ / Debian 12+ (amd64) | `domainrecon_1.0.0_amd64.deb` | Paquet `apt` |
+| Windows 10 / 11 (64 bits) | `DomainRecon-1.1.0-setup.exe` | Installeur, sans droits d'administrateur |
+| Windows 10 / 11 (64 bits) | `DomainRecon-1.1.0-portable.exe` | Portable, un seul fichier |
+| Windows 10 / 11 (64 bits) | `DomainRecon-1.1.0-portable-win64.zip` | Portable, dossier à extraire |
+| Ubuntu 22.04+ / Debian 12+ (amd64) | `domainrecon_1.1.0_amd64.deb` | Paquet `apt` |
 
 Les exécutables Windows ne sont pas signés : Windows affiche un avertissement SmartScreen au premier
 lancement. Vérifiez l'empreinte, puis cliquez sur **Informations complémentaires > Exécuter quand même**.
@@ -84,6 +94,21 @@ En ligne de commande :
 
 ```bash
 domainrecon scan example.com --format html -o rapport.html
+
+# Audit v2 avec plafond de furtivité
+domainrecon scan-v2 example.com --stealth F2 --dry-run
+domainrecon scan-v2 example.com --stealth F3 --authorized --format json -o scan.json
+
+# Rapport v2 bilingue
+domainrecon export <scan_id> --format v2-html -o rapport.html
+
+# Laboratoire de rejeu hors ligne
+domainrecon lab-v2 record example.com --fixture-dir fixtures/example --authorized
+domainrecon lab-v2 replay --fixture-dir fixtures/example
+
+# Auto-update
+domainrecon update --check
+domainrecon update --apply --yes
 ```
 
 ## Usage responsable

@@ -1810,5 +1810,73 @@
       "leftovers_scheduled": "Les fichiers encore utilisés seront supprimés après la fermeture.",
       "leftovers": "Certains fichiers n'ont pas pu être supprimés : effacez-les à la main après la fermeture."
     }
+  },
+  "scanV2": {
+    "title": "Audit v2",
+    "subtitle": "Moteur post-frontière",
+    "stealth": {
+      "label": "Plafond de furtivité",
+      "F0": {
+        "label": "F0 passif",
+        "desc": "Lectures publiques uniquement, aucune sonde envoyée à la cible."
+      },
+      "F1": {
+        "label": "F1 quasi passif",
+        "desc": "Requêtes très discrètes, trafic indiscernable d'un visiteur ordinaire."
+      },
+      "F2": {
+        "label": "F2 léger (défaut)",
+        "desc": "Sondes légères et espacées, empreinte réseau faible."
+      },
+      "F3": {
+        "label": "F3 mesuré",
+        "desc": "Scan ciblé avec cadence maîtrisée, visible dans les journaux attentifs."
+      },
+      "F4": {
+        "label": "F4 actif",
+        "desc": "Tests actifs assumés, détectable par la supervision standard."
+      },
+      "F5": {
+        "label": "F5 intrusif",
+        "desc": "Sondes agressives, à réserver aux cibles dont vous êtes propriétaire."
+      }
+    },
+    "grade": {
+      "label": "Note v2"
+    },
+    "score": {
+      "label": "Score v2"
+    },
+    "findings": {
+      "title": "Constats",
+      "empty": "Aucun constat"
+    },
+    "severity": {
+      "CRITICAL": "Critique",
+      "HIGH": "Haut",
+      "MEDIUM": "Moyen",
+      "LOW": "Bas",
+      "INFO": "Info"
+    },
+    "family": {
+      "web": "Web",
+      "tls": "TLS",
+      "email": "E-mail",
+      "dns": "DNS",
+      "network": "Réseau",
+      "identity": "Identité",
+      "reputation": "Réputation",
+      "leaks": "Fuites"
+    },
+    "remediation": {
+      "title": "Comment corriger",
+      "explanation": "Explication",
+      "steps": "Étapes",
+      "config": "Extrait de configuration",
+      "doc": "Documentation"
+    },
+    "graph": {
+      "title": "Graphe de surface"
+    }
   }
 }

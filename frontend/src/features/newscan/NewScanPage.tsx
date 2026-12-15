@@ -9,6 +9,7 @@ import { GradeBadge } from "../../components/GradeBadge";
 import { Loading } from "../../components/PageState";
 import { SectionTitle } from "../../components/SectionTitle";
 import { StatCard } from "../../components/StatCard";
+import { StealthLevelSelect, type StealthLevel } from "../../components/StealthLevelSelect";
 import { useLang } from "../../i18n";
 import { type GradeToken, gradeToken } from "../../lib/colors";
 import { formatDate } from "../../lib/format";
@@ -65,11 +66,18 @@ export function NewScanPage() {
   const { launch, pending, error, clearError } = useLaunchScan("field");
   const [domain, setDomain] = useState("");
   const scan = useScanOptions();
+  // Niveau de furtivité v2 : transmis dans le body de /scans (champ `stealth`),
+  // pas en header, pour rester visible côté historique et rejouable en l'état.
+  // Caché derrière les options avancées et verrouillé tant que l'autorisation
+  // n'est pas cochée : F3+ exige le feu vert explicite d'Olivia.
+  const [stealth, setStealth] = useState<StealthLevel>("F2");
   useDocumentTitle(t("newScan.title"));
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    launch(domain, undefined, scan.payload());
+    const base = scan.payload();
+    const payload = scan.options.authorized ? { ...base, stealth } : base;
+    launch(domain, undefined, payload);
   };
 
   return (
@@ -125,6 +133,15 @@ export function NewScanPage() {
           onChange={scan.setOptions}
           needsAuth={scan.needsAuth}
         />
+        {scan.options.authorized && (
+          <details className={styles.advanced}>
+            <summary>{t("scanV2.stealth.advancedToggle")}</summary>
+            <div className={styles.advancedBody}>
+              <p className={styles.advancedHint}>{t("scanV2.stealth.advancedHint")}</p>
+              <StealthLevelSelect value={stealth} onChange={setStealth} disabled={pending} />
+            </div>
+          </details>
+        )}
       </form>
 
       <div className={styles.examples}>

@@ -40,8 +40,10 @@ def faux_run(monkeypatch):
 
 
 def test_version(faux_run, capsys):
+    from domainrecon import __version__
+
     assert commande.main(["--version"]) == 0
-    assert capsys.readouterr().out.strip() == "DomainRecon 1.0.0"
+    assert capsys.readouterr().out.strip() == f"DomainRecon {__version__}"
     assert faux_run == []
 
 

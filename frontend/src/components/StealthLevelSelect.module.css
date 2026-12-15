@@ -1,0 +1,110 @@
+/* Sélecteur de furtivité : rangée de six segments F0..F5. Le palier actif est marqué
+   par la teinte d'accent, jamais par la seule couleur : le code F0..F5 reste lisible
+   et le libellé textuel accompagne la pastille sur les écrans larges. Les <input>
+   natifs portent la sémantique, les <label> portent le style et le clic. */
+.root {
+  display: inline-flex;
+  align-items: stretch;
+  flex-wrap: nowrap;
+  gap: 0;
+  padding: 2px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-card);
+  font-family: var(--font-body);
+}
+
+.root[data-disabled="true"] {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* L'<input type="radio"> reste accessible au clavier et aux lecteurs d'écran : on le
+   retire du flux visuel sans le masquer de l'arbre d'accessibilité. */
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.segment {
+  position: relative;
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 44px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: calc(var(--radius) - 2px);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast),
+    color var(--dur-fast);
+}
+
+.segment:hover {
+  color: var(--text);
+  background: var(--neutral-bg);
+}
+
+.segment[data-checked="true"] {
+  color: var(--text);
+  background: var(--accent-bg);
+}
+
+/* Focus clavier porté sur le label puisque l'input natif reste masqué. Le contour
+   suit l'anneau d'accent du reste de l'app. */
+.segment:focus-within {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: calc(var(--radius) - 2px);
+}
+
+.code {
+  font-family: var(--font-display, var(--font-body));
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.segment[data-checked="true"] .code {
+  color: var(--accent);
+}
+
+.label {
+  display: inline;
+}
+
+/* Sur mobile, la rangée reste visible : on tombe le libellé, le code F0..F5 suffit à
+   identifier le palier et le title porte la description complète. */
+@media (max-width: 560px) {
+  .segment {
+    padding: 6px 8px;
+    min-width: 40px;
+  }
+
+  .label {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .segment {
+    transition: none;
+  }
+}

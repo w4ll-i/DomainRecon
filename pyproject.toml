@@ -13,7 +13,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "domainrecon"
-version = "1.0.0"
+version = "1.1.0"
 description = "Reconnaissance OSINT de domaines : application de bureau et API locale"
 readme = "README.md"
 license = "LicenseRef-DomainRecon-Source-Available"

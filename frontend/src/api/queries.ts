@@ -175,6 +175,9 @@ export interface StartScanInput {
   profile?: ScanProfile;
   selected?: string[];
   authorized_target?: boolean;
+  // Niveau de furtivité v2 (F0 bruyant ... F5 passif strict). Transmis dans le body
+  // de /scans : le serveur le relaie au module v2_postfrontier (DOMAINRECON_V2_STEALTH).
+  stealth?: "F0" | "F1" | "F2" | "F3" | "F4" | "F5";
 }
 
 export function useStartScan() {

@@ -458,6 +458,8 @@
   "tls.verify_7": "Signature du certificat invalide",
   "tls.verify_9": "Certificat pas encore valide",
   "tls.verify_other": "Certificat non valide : {detail}",
+  "v2.engine_failed": "Moteur v2 : echec de l audit.",
+  "v2.test_harness": "Moteur v2 : harnais de test hors ligne (saute).",
   "waf.unknown": "WAF inconnu",
   "web_files.attempt_error": "{scheme} {path} : {error}",
   "web_files.budget_exceeded": "budget de {seconds} s dépassé",

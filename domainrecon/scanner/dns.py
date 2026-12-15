@@ -10,6 +10,7 @@
 
 import asyncio
 import json
+import os
 import secrets
 import time
 from typing import NamedTuple
@@ -17,9 +18,20 @@ from urllib.parse import parse_qs, urlsplit
 
 import dns.exception
 import dns.name
+import dns.rdata
+import dns.rdataclass
+import dns.rdatatype
 import dns.resolver
 import dns.reversename
 import httpx
+
+# Repli DoH optionnel : import tolérant. Si le module manque ou importe mal, la
+# bascule est désactivée et le résolveur UDP garde la main.
+# EN: Optional DoH fallback — graceful import, silent disable on failure.
+try:
+    from . import dns_doh as _doh
+except Exception:  # pragma: no cover
+    _doh = None
 
 from ..i18n import msg, render, unique
 from .cache import MEDIUM_TTL, SHORT_TTL, cached
@@ -41,6 +53,16 @@ DNS_RECORD_TYPES = ["A", "AAAA", "MX", "NS", "TXT", "CNAME", "SOA"]
 # pour que le thread se termine avant l'expiration côté orchestrateur.
 DNS_QUERY_TIMEOUT = 5.0
 DNS_SCAN_BUDGET = 40.0
+
+# Mode du repli DoH, lu une fois au chargement depuis DOMAINRECON_DNS_DOH :
+#   "auto" (défaut) : UDP d'abord, bascule DoH sur timeout UDP.
+#   "off"           : jamais de DoH (UDP uniquement).
+#   "only"          : jamais d'UDP, DoH direct (utile derrière pare-feu dur).
+# EN: DoH fallback mode, loaded once from env.
+_DOH_MODE = (os.environ.get("DOMAINRECON_DNS_DOH") or "auto").strip().lower()
+if _DOH_MODE not in {"auto", "off", "only"}:
+    _DOH_MODE = "auto"
+DOH_FALLBACK_ENABLED = _DOH_MODE != "off" and _doh is not None
 
 # Sous-domaines : la liste renvoyée contient tous les noms trouvés (au plus
 # SUBDOMAIN_MAX_RESULTS) ; seuls les SUBDOMAIN_RESOLVE_LIMIT premiers, par
@@ -137,6 +159,55 @@ def _make_resolver() -> dns.resolver.Resolver:
     return dns.resolver.Resolver()
 
 
+class _DohRdata:
+    """Repli ultime : expose .to_text() et str() si dnspython ne sait pas parser."""
+
+    __slots__ = ("_text",)
+
+    def __init__(self, text: str):
+        self._text = text
+
+    def to_text(self) -> str:
+        return self._text
+
+    def __str__(self) -> str:  # pragma: no cover
+        return self._text
+
+
+def _doh_answers_to_rdata(doh_answers, rtype: str) -> list:
+    """Adapte des DoHAnswer en objets rdata dnspython : les appelants (MX, SOA,
+    TXT, A/AAAA, PTR, CNAME, NS) ne changent pas.
+    EN: Adapt DoH answers to real dnspython rdata so callers keep working.
+    """
+    rtype_up = rtype.upper()
+    try:
+        rdt = dns.rdatatype.from_text(rtype_up)
+    except Exception:  # pragma: no cover
+        rdt = None
+    out: list = []
+    for ans in doh_answers:
+        text = getattr(ans, "data", None)
+        if not isinstance(text, str) or not text:
+            continue
+        if rdt is not None:
+            try:
+                out.append(dns.rdata.from_text(dns.rdataclass.IN, rdt, text))
+                continue
+            except Exception:
+                pass
+        # Repli brut : au moins .to_text() reste disponible pour les appelants
+        # qui ne lisent qu'une valeur textuelle (A/AAAA/CNAME/NS, TXT).
+        out.append(_DohRdata(text))
+    return out
+
+
+def _doh_resolve_sync(name, rtype: str):
+    """Lance resolve_doh dans une boucle isolée (appelé depuis un thread sync)."""
+    if _doh is None:
+        raise RuntimeError("dns_doh indisponible")
+    return asyncio.run(_doh.resolve_doh(str(name), rtype))
+
+
 class DnsQuerier:
     """Requêtes DNS bornées : délai par requête et budget total partagé.
 
@@ -154,6 +225,9 @@ class DnsQuerier:
         remaining = self._deadline - time.monotonic()
         if remaining <= 0:
             return DnsLookup("error", [], msg("dns.budget_exhausted"))
+        # Mode "only" : UDP 53 réputé bloqué, on part direct en DoH.
+        if DOH_FALLBACK_ENABLED and _DOH_MODE == "only":
+            return self._lookup_via_doh(name, rtype, reason="forced")
         try:
             answer = self._resolver.resolve(name, rtype, lifetime=min(self._query_timeout, remaining))
         except dns.resolver.NXDOMAIN:
@@ -161,6 +235,9 @@ class DnsQuerier:
         except dns.resolver.NoAnswer:
             return DnsLookup("noanswer", [])
         except dns.exception.Timeout:
+            # UDP 53 silencieusement filtré en sortie : une seule bascule DoH.
+            if DOH_FALLBACK_ENABLED:
+                return self._lookup_via_doh(name, rtype, reason="timeout")
             return DnsLookup("error", [], msg("net.timeout"))
         except dns.resolver.NoNameservers:
             return DnsLookup("error", [], msg("dns.no_nameservers"))
@@ -168,6 +245,30 @@ class DnsQuerier:
             logger.debug("Requête DNS %s %s échouée : %r", name, rtype, e)
             return DnsLookup("error", [], msg("dns.query_failed", error=type(e).__name__))
         return DnsLookup("ok", list(answer))
+
+    def _lookup_via_doh(self, name, rtype: str, reason: str) -> DnsLookup:
+        """Repli DoH (RFC 8484 forme JSON). Fail-closed, jamais de propagation."""
+        if _doh is None:  # pragma: no cover
+            return DnsLookup("error", [], msg("net.timeout"))
+        if reason == "timeout":
+            logger.info(
+                "DNS UDP timeout sur %s %s, fallback DoH via cloudflare.", name, rtype
+            )
+        else:
+            logger.info("DNS DoH direct pour %s %s (mode %s).", name, rtype, _DOH_MODE)
+        try:
+            doh_answers = _doh_resolve_sync(name, rtype)
+        except dns.resolver.NXDOMAIN:
+            return DnsLookup("nxdomain", [])
+        except (dns.resolver.LifetimeTimeout, dns.exception.Timeout):
+            return DnsLookup("error", [], msg("net.timeout"))
+        except Exception as e:
+            logger.debug("Repli DoH %s %s échoué : %r", name, rtype, e)
+            return DnsLookup("error", [], msg("dns.query_failed", error=type(e).__name__))
+        rdata_list = _doh_answers_to_rdata(doh_answers, rtype)
+        if not rdata_list:
+            return DnsLookup("noanswer", [])
+        return DnsLookup("ok", rdata_list)
 
 
 def txt_record_text(rdata) -> str:

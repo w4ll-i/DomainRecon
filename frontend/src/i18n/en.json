@@ -1810,5 +1810,73 @@
       "leftovers_scheduled": "Files still in use will be deleted after closing.",
       "leftovers": "Some files could not be deleted: erase them by hand after closing."
     }
+  },
+  "scanV2": {
+    "title": "V2 audit",
+    "subtitle": "Post-frontier engine",
+    "stealth": {
+      "label": "Stealth ceiling",
+      "F0": {
+        "label": "F0 passive",
+        "desc": "Public reads only, no probe sent to the target."
+      },
+      "F1": {
+        "label": "F1 quasi-passive",
+        "desc": "Very discreet requests, traffic indistinguishable from a regular visitor."
+      },
+      "F2": {
+        "label": "F2 light (default)",
+        "desc": "Light, spaced probes with a small network footprint."
+      },
+      "F3": {
+        "label": "F3 measured",
+        "desc": "Targeted scan with controlled pacing, visible in attentive logs."
+      },
+      "F4": {
+        "label": "F4 active",
+        "desc": "Overtly active tests, detectable by standard monitoring."
+      },
+      "F5": {
+        "label": "F5 intrusive",
+        "desc": "Aggressive probes, reserved for targets you own."
+      }
+    },
+    "grade": {
+      "label": "V2 grade"
+    },
+    "score": {
+      "label": "V2 score"
+    },
+    "findings": {
+      "title": "Findings",
+      "empty": "No finding"
+    },
+    "severity": {
+      "CRITICAL": "Critical",
+      "HIGH": "High",
+      "MEDIUM": "Medium",
+      "LOW": "Low",
+      "INFO": "Info"
+    },
+    "family": {
+      "web": "Web",
+      "tls": "TLS",
+      "email": "Email",
+      "dns": "DNS",
+      "network": "Network",
+      "identity": "Identity",
+      "reputation": "Reputation",
+      "leaks": "Leaks"
+    },
+    "remediation": {
+      "title": "How to fix",
+      "explanation": "Explanation",
+      "steps": "Steps",
+      "config": "Configuration snippet",
+      "doc": "Documentation"
+    },
+    "graph": {
+      "title": "Surface graph"
+    }
   }
 }

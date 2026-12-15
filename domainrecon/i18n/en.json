@@ -458,6 +458,8 @@
   "tls.verify_7": "Invalid certificate signature",
   "tls.verify_9": "Certificate not yet valid",
   "tls.verify_other": "Invalid certificate: {detail}",
+  "v2.engine_failed": "V2 engine: audit failed.",
+  "v2.test_harness": "V2 engine: offline test harness (skipped).",
   "waf.unknown": "Unknown WAF",
   "web_files.attempt_error": "{scheme} {path}: {error}",
   "web_files.budget_exceeded": "{seconds} s budget exceeded",

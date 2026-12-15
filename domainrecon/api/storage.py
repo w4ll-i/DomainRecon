@@ -20,7 +20,7 @@ from sqlalchemy.orm import Session
 
 from ..core.config import SCREENSHOTS_DIR
 from ..core.database import Base, SessionLocal, engine, sync_schema
-from ..core.models import Scan
+from ..core.models import Scan, ensure_v2_columns
 from ..core.settings_store import prepare_settings
 from ..i18n import dumps_message
 from ..scanner import SCREENSHOT_NAME_RE, is_valid_target, normalize_target
@@ -267,6 +267,65 @@ def _clean_modules_launched(value: object, domain: str | None) -> list[str] | No
     return None
 
 
+def _derive_v2_columns(result: dict) -> dict:
+    """Dérive {v2_score, v2_findings, v2_stealth} depuis result['modules']['v2_postfrontier'].
+
+    Lecture défensive : toute entrée malformée ou absente renvoie un dict vide, et
+    l'enregistrement du scan continue avec les colonnes v2 à NULL. Les findings
+    déjà projetés (dicts, cf. engine.bridge.finding_to_result_dict) sont regroupés
+    par famille scanner via engine.bridge.group_findings_by_scanner_family (avec
+    un shim portant module_id), puis compute_v2_scoring produit {global, per_family}.
+    """
+    try:
+        modules = result.get("modules") if isinstance(result, dict) else None
+        if not isinstance(modules, dict):
+            return {}
+        slot = modules.get("v2_postfrontier")
+        if not isinstance(slot, dict):
+            return {}
+        # Le ModuleSpec enveloppe parfois son résultat dans data=; on tolère les deux.
+        candidate = slot.get("data") if isinstance(slot.get("data"), dict) else slot
+        if not candidate.get("measured"):
+            return {}
+
+        from types import SimpleNamespace
+
+        from ..engine.bridge import group_findings_by_scanner_family
+        from ..engine.scheduler import DEFAULT_REGISTRY
+        from ..engine.scoring import compute_v2_scoring
+
+        raw_findings = candidate.get("findings")
+        findings_list: list[dict] = []
+        if isinstance(raw_findings, list):
+            findings_list = [f for f in raw_findings if isinstance(f, dict)]
+
+        # Shims : group_findings_by_scanner_family lit module_id via getattr.
+        shims = [
+            SimpleNamespace(module_id=str(f.get("module_id") or ""), _src=f)
+            for f in findings_list
+        ]
+        grouped_shims = group_findings_by_scanner_family(shims, DEFAULT_REGISTRY)
+        grouped: dict[str, list[dict]] = {
+            family: [s._src for s in items] for family, items in grouped_shims.items()
+        }
+        scoring = compute_v2_scoring(grouped)
+
+        stealth = candidate.get("stealth_ceiling")
+        stealth_value: str | None = None
+        if isinstance(stealth, str) and stealth:
+            stealth_value = stealth[:8]
+
+        return {
+            "v2_score": scoring,
+            "v2_findings": findings_list,
+            "v2_stealth": stealth_value,
+        }
+    except Exception as exc:
+        # Fail closed : l'erreur ne bloque pas l'enregistrement du scan.
+        logger.warning("Dérivation v2 impossible, colonnes v2_* laissées à NULL : %s", exc)
+        return {}
+
+
 def save_scan(result: dict) -> int:
     """Enregistre un scan terminé et renvoie son identifiant.
 
@@ -291,6 +350,12 @@ def save_scan(result: dict) -> int:
     if "error_message" in values:
         # Colonne TEXT : un message y est rangé en JSON (voir schemas.StoredMessage).
         values["error_message"] = dumps_message(values["error_message"])
+    # Dérivation v2 postfrontier : colonnes v2_score / v2_findings / v2_stealth
+    # alimentees depuis modules['v2_postfrontier']. Fail closed : erreur = NULL.
+    v2_derived = _derive_v2_columns(result)
+    for key in ("v2_score", "v2_findings", "v2_stealth"):
+        if key in v2_derived and v2_derived[key] is not None and key not in values:
+            values[key] = v2_derived[key]
     with SessionLocal() as db:
         try:
             scan = _commit_new_scan(db, values)
@@ -321,6 +386,9 @@ def prepare_storage() -> None:
     added = sync_schema(Scan)
     if added:
         logger.info("Colonnes ajoutées à la base existante : %s", ", ".join(added))
+    # Migration légère des colonnes v2 postfrontier sur les bases existantes.
+    # ALTER TABLE scans ADD COLUMN par colonne absente, en toute discrétion.
+    ensure_v2_columns(engine)
     prepare_settings()
     try:
         normalized = normalize_legacy_domains()

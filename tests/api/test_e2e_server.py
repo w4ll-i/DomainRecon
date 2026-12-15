@@ -34,7 +34,20 @@ COLUMNS = {attr.key for attr in Scan.__mapper__.column_attrs}
 # Colonnes d'un résultat de scan (storage._RESULT_COLUMNS) : tout sauf ce que la base ou l'utilisateur pose,
 # `modules` (modules du registre), que l'orchestrateur actuel ne produit pas, et le profil et les modules
 # lancés, que le gestionnaire de tâches ajoute au résultat avant de l'enregistrer (api/jobs.py).
-RESULT_COLUMNS = COLUMNS - {"id", "scan_timestamp", "tags", "notes", "modules", "profile", "modules_launched"}
+RESULT_COLUMNS = COLUMNS - {
+    "id",
+    "scan_timestamp",
+    "tags",
+    "notes",
+    "modules",
+    "profile",
+    "modules_launched",
+    # Colonnes v2 derivees : remplies par storage._derive_v2_columns a partir du resultat du module
+    # v2_postfrontier, pas par l'orchestrateur legacy du scan historique.
+    "v2_score",
+    "v2_findings",
+    "v2_stealth",
+}
 
 # Délai maximal de lecture d'un flux d'événements, en secondes.
 EVENTS_TIMEOUT = 15.0

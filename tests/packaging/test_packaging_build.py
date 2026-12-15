@@ -71,7 +71,7 @@ def test_check_tag_refuse(tag):
 
 def test_main_print_version(capsys):
     assert build.main(["--print-version"]) == 0
-    assert capsys.readouterr().out.strip() == build.pyi_helpers.read_version(ROOT) == "1.0.0"
+    assert capsys.readouterr().out.strip() == build.pyi_helpers.read_version(ROOT)
 
 
 def test_main_check_tag_en_echec(capsys):

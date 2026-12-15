@@ -71,7 +71,7 @@ def test_migration_ajoute_les_colonnes_manquantes(tmp_path):
     engine = _ancienne_base(tmp_path)
     ajoutees = sync_schema(Scan, target_engine=engine)
 
-    assert set(ajoutees) == {"module_status", "scan_duration", "modules", "profile", "modules_launched"}
+    assert {"module_status", "scan_duration", "modules", "profile", "modules_launched"} <= set(ajoutees)
 
     colonnes = {c["name"] for c in inspect(engine).get_columns("scans")}
     assert {"module_status", "scan_duration", "modules", "profile", "modules_launched"} <= colonnes
@@ -120,7 +120,8 @@ def test_migration_ajoute_la_colonne_modules(tmp_path):
         {c["name"] for c in inspect(engine).get_columns("scans")}
     )
 
-    assert sync_schema(Scan, target_engine=engine) == ["modules", "profile", "modules_launched"]
+    added = sync_schema(Scan, target_engine=engine)
+    assert {"modules", "profile", "modules_launched"} <= set(added)
 
     colonnes = {c["name"]: c for c in inspect(engine).get_columns("scans")}
     for nom in ("modules", "profile", "modules_launched"):
@@ -181,7 +182,10 @@ def test_le_demarrage_ajoute_la_colonne_modules(tmp_path, monkeypatch, caplog):
     try:
         with caplog.at_level(logging.INFO, logger="domainrecon.api.storage"):
             storage.prepare_storage()
-        assert "Colonnes ajoutées à la base existante : modules, profile, modules_launched" in caplog.messages
+        added_messages = [m for m in caplog.messages if m.startswith("Colonnes ajoutées à la base existante")]
+        assert added_messages, caplog.messages
+        parts = added_messages[-1].split(":", 1)[1].strip().split(", ")
+        assert {"modules", "profile", "modules_launched"} <= set(parts)
         assert {"modules", "profile", "modules_launched"} <= {
             c["name"] for c in inspect(engine).get_columns("scans")
         }

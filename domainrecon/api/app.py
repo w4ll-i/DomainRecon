@@ -20,7 +20,7 @@ from ..monitor.scheduler import create_scheduler, scheduler_enabled
 from ..notify import routes as notify_routes
 from . import storage
 from .errors import install_error_handlers
-from .routes import export, history, importer, jobs, modules, scans, settings, system, uninstall
+from .routes import export, history, importer, jobs, modules, scans, settings, system, uninstall, update
 from .security import (
     MAX_REQUEST_BODY_BYTES,
     ApiTokenMiddleware,
@@ -187,4 +187,5 @@ app.include_router(settings.router)
 app.include_router(modules.router)
 app.include_router(monitor_routes.router)
 app.include_router(notify_routes.router)
+app.include_router(update.router)
 register_spa(app)

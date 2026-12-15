@@ -261,13 +261,20 @@ CHILD_COURSE = textwrap.dedent(
 
 def _python(script: str, *args, timeout: float = 120) -> subprocess.CompletedProcess:
     """Exécute un script dans un autre processus Python (même base : DATABASE_URL est héritée)."""
+    env = dict(os.environ)
+    # Force l'encodage de stdout/stderr du processus enfant : sous Windows, un `print`
+    # avec caracteres accentues retombe sinon en cp1252 et le parent (utf-8) explose.
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUTF8"] = "1"
     return subprocess.run(
         [sys.executable, "-c", script, *map(str, args)],
         cwd=ROOT,
         capture_output=True,
         encoding="utf-8",
+        errors="replace",
         timeout=timeout,
         check=False,
+        env=env,
     )
 
 

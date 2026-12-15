@@ -29,7 +29,7 @@ def _fake_browsers(tmp_path: Path, shell: str = "chrome-headless-shell") -> Path
 def test_read_version_du_depot():
     from domainrecon import __version__
 
-    assert helpers.read_version(ROOT) == __version__ == "1.0.0"
+    assert helpers.read_version(ROOT) == __version__
 
 
 def test_read_version_absente(tmp_path):

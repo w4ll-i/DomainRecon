@@ -474,6 +474,34 @@ export interface ScanResponse {
   // Calculés par l'API à chaque lecture (spec §5.5) ; défensifs côté interface.
   families: Partial<Record<FamilyKey, FamilySummary>>;
   findings: Finding[];
+  // Bloc v2 : score, trousses de findings et niveau de furtivité du moteur post-frontier.
+  // Absent (ou null) pour un scan d'avant la v2 ; typage libre (unknown-ish) : la paroi
+  // V2Panel contrôle la forme à l'affichage.
+  v2?: {
+    score: {
+      global: { score: number; grade: string; unmeasured_families: string[] };
+      per_family: Record<string, { score: number | null; grade: string; measured: boolean; finding_count?: number; severity_counts?: Record<string, number> }>;
+    };
+    findings: Array<{
+      module_id: string;
+      finding_id: string;
+      severity: "INFO" | "LOW" | "MEDIUM" | "HIGH" | "CRITICAL";
+      title_fr?: string;
+      title_en?: string;
+      title?: { fr?: string; en?: string };
+      score_impact: number;
+      evidence?: unknown;
+      remediation?: {
+        explanation_fr?: string;
+        explanation_en?: string;
+        steps_fr?: string[] | string;
+        steps_en?: string[] | string;
+        config_snippet?: string;
+        doc_url?: string;
+      };
+    }>;
+    stealth: string;
+  } | null;
 }
 
 export interface ScanSummary {

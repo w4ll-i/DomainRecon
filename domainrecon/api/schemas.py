@@ -4,12 +4,13 @@
 
 import unicodedata
 from datetime import datetime, timezone
-from typing import Annotated, Literal
+from typing import Annotated, Any, Literal
 
 from fastapi import Path as PathParam
 from fastapi import Query
 from pydantic import (
     AfterValidator,
+    AliasChoices,
     BaseModel,
     BeforeValidator,
     ConfigDict,
@@ -18,6 +19,7 @@ from pydantic import (
     StrictBool,
     WithJsonSchema,
     field_validator,
+    model_validator,
 )
 from pydantic_core import PydanticCustomError
 
@@ -184,6 +186,25 @@ class ScanResponse(BaseModel):
     subdomain_takeover: JsonList = Field(default_factory=list)
     network_extended: JsonDict = Field(default_factory=dict)
     security_score: JsonDict = Field(default_factory=dict)
+    v2: dict[str, Any] | None = Field(
+        default=None,
+        description="Resultat du moteur v2 : score, findings, stealth. Null quand le scan v2 n a pas tourne.",
+    )
+    v2_score: dict[str, Any] | None = Field(default=None, exclude=True)
+    v2_findings: list[dict[str, Any]] | None = Field(default=None, exclude=True)
+    v2_stealth: str | None = Field(default=None, exclude=True)
+
+    @model_validator(mode="after")
+    def _compose_v2(self) -> "ScanResponse":
+        if self.v2 is None and (
+            self.v2_score is not None or self.v2_findings is not None or self.v2_stealth is not None
+        ):
+            self.v2 = {
+                "score": self.v2_score,
+                "findings": self.v2_findings or [],
+                "stealth": self.v2_stealth,
+            }
+        return self
     module_status: JsonDict = Field(default_factory=dict)
     modules: StoredModules = Field(
         default=None,
@@ -217,7 +238,7 @@ class ScanResponse(BaseModel):
 
 
 class ScanSummary(BaseModel):
-    """Vue allégée pour les listes — évite de transporter tous les blobs JSON."""
+    """Vue allégée pour les listes - évite de transporter tous les blobs JSON."""
 
     id: int
     domain: str
