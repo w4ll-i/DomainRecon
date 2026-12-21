@@ -25,7 +25,7 @@
     "chart.js": "^4.6.3",
     "cytoscape": "^3.35.0",
     "d3-geo": "^3.1.2",
-    "i18next": "^26.4.2",
+    "i18next": "^27.2.12",
     "lucide-react": "^1.89.0",
     "react": "^19.3.1",
     "react-chartjs-2": "^5.3.1",
